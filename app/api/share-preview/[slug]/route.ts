@@ -1,7 +1,5 @@
 import { ImageResponse } from "next/og";
 import { createElement } from "react";
-
-export const runtime = "edge";
 export const dynamic = "force-dynamic";
 
 const size = { width: 1200, height: 630 };
