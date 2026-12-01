@@ -593,6 +593,7 @@ export default function HomeActivityZones({ userId, initialSection, standalone =
       if (event.origin !== window.location.origin || event.source !== urbanRiderFrameRef.current?.contentWindow) return;
       const data = event.data as { type?: string; requestId?: string };
       if (data?.type === "shoppers-ocean-urban-rider-exit") {
+        try { window.sessionStorage.removeItem(activeGameStorageKey); } catch {}
         classicGameStartedRef.current = false;
         classicGameSessionRef.current = null;
         classicGameInteractedRef.current = false;
