@@ -278,6 +278,7 @@ function ShareGameButton({ gameId, gameTitle, compact = false }: { gameId: strin
 }
 export default function HomeActivityZones({ userId, initialSection, standalone = false }: { userId: string | null; initialSection?: "games" | "learning" | "classic-games"; standalone?: boolean }) {
   const initialZoneIndex = initialSection ? zones.findIndex(zone => zone.action === initialSection) : null;
+  const activeGameStorageKey = `shoppers-ocean-active-game:${initialSection ?? "home"}`;
   const [activeZone, setActiveZone] = useState<number | null>(initialZoneIndex !== null && initialZoneIndex >= 0 ? initialZoneIndex : null);
   const [musicPianoStarted, setMusicPianoStarted] = useState(false);
   const musicPianoStartedRef = useRef(false);
@@ -330,6 +331,7 @@ export default function HomeActivityZones({ userId, initialSection, standalone =
         return false;
       }
       session.consumed = true;
+      try { window.sessionStorage.setItem(activeGameStorageKey, JSON.stringify({ type: "classic", game: classicGameStartedRef.current, session, interacted: classicGameInteractedRef.current })); } catch {}
       const remaining = Number(data.remaining ?? 0);
       if (session.gameType === "chess") {
         // Keep the visible Chess meter unchanged until New Game or zone re-entry.
@@ -347,14 +349,20 @@ export default function HomeActivityZones({ userId, initialSection, standalone =
   const startNextClassicAttempt = (gameType: "tic" | "chess" | "snakes-ladders" | "ocean-solitaire" | "archery3d" | "ocean-carrom" | "urban-rider-final") => {
     classicGameSessionRef.current = { gameType, sessionId: "classic-game:" + gameType + ":" + Date.now() + ":" + Math.random().toString(36).slice(2), consumed: false };
     classicGameInteractedRef.current = false;
+    const currentGame = classicGameStartedRef.current || (gameType === "tic" ? "tic-tac-toe" : gameType);
+    try { window.sessionStorage.setItem(activeGameStorageKey, JSON.stringify({ type: "classic", game: currentGame, session: classicGameSessionRef.current, interacted: false })); } catch {}
   };
   const registerClassicInteraction = async () => {
     const session = classicGameSessionRef.current;
     if (!session) return false;
     if (session.consumed || classicGameInteractedRef.current) return true;
     classicGameInteractedRef.current = true;
+    try { window.sessionStorage.setItem(activeGameStorageKey, JSON.stringify({ type: "classic", game: classicGameStartedRef.current, session, interacted: true })); } catch {}
     const allowed = await consumeClassicAttempt(session);
-    if (!allowed && classicGameSessionRef.current === session) classicGameInteractedRef.current = false;
+    if (!allowed && classicGameSessionRef.current === session) {
+      classicGameInteractedRef.current = false;
+      try { window.sessionStorage.setItem(activeGameStorageKey, JSON.stringify({ type: "classic", game: classicGameStartedRef.current, session, interacted: false })); } catch {}
+    }
     return allowed;
   };
   useEffect(() => {
@@ -365,6 +373,7 @@ export default function HomeActivityZones({ userId, initialSection, standalone =
         return;
       }
       if (classicGameStartedRef.current) {
+        try { window.sessionStorage.removeItem(activeGameStorageKey); } catch {}
         const session = classicGameSessionRef.current;
         // The current game attempt was charged when the game was opened or restarted.
         classicGameStartedRef.current = false;
@@ -374,6 +383,7 @@ export default function HomeActivityZones({ userId, initialSection, standalone =
         return;
       }
       if (activeQuizGameRef.current !== null) {
+        try { window.sessionStorage.removeItem(activeGameStorageKey); } catch {}
         activeQuizGameRef.current = null;
         setActiveQuizGame(null);
         return;
@@ -441,6 +451,34 @@ export default function HomeActivityZones({ userId, initialSection, standalone =
   };
   const [activeQuizGame, setActiveQuizGame] = useState<string | null>(null);
   useEffect(() => {
+    try {
+      const raw = window.sessionStorage.getItem(activeGameStorageKey);
+      if (!raw) return;
+      const saved = JSON.parse(raw) as {
+        type?: string;
+        game?: string;
+        session?: { gameType: "tic" | "chess" | "snakes-ladders" | "ocean-solitaire" | "archery3d" | "ocean-carrom" | "urban-rider-final"; sessionId: string; consumed: boolean } | null;
+        interacted?: boolean;
+      };
+      if (saved.type === "quiz" && ["word", "riddle", "mystery"].includes(saved.game ?? "") && (initialZoneIndex === 0 || initialZoneIndex === null)) {
+        activeZoneRef.current = 0;
+        activeQuizGameRef.current = saved.game!;
+        setActiveZone(0);
+        setActiveQuizGame(saved.game!);
+      } else if (saved.type === "classic" && ["tic-tac-toe", "chess", "snakes-ladders", "ocean-solitaire", "archery3d", "ocean-carrom", "urban-rider-final"].includes(saved.game ?? "") && (initialZoneIndex === 2 || initialZoneIndex === null)) {
+        const game = saved.game as "tic-tac-toe" | "chess" | "snakes-ladders" | "ocean-solitaire" | "archery3d" | "ocean-carrom" | "urban-rider-final";
+        activeZoneRef.current = 2;
+        setActiveZone(2);
+        classicGameStartedRef.current = game;
+        setClassicGameStarted(game);
+        classicGameSessionRef.current = saved.session ?? null;
+        classicGameInteractedRef.current = Boolean(saved.interacted);
+      }
+    } catch (error) {
+      console.error("Could not restore the open game:", error);
+    }
+  }, []);
+  useEffect(() => {
     if (activeZone !== 4 || musicPianoStarted) return;
     if (!userId) { setMusicQuota(current => ({ ...current, loading: false })); return; }
     let live = true;
@@ -499,6 +537,7 @@ export default function HomeActivityZones({ userId, initialSection, standalone =
   const openGame = (gameId: string) => {
     if (!userId) { setSignInPopup(true); return; }
     window.history.pushState({ shoppersOceanZone: true, shoppersOceanGame: gameId }, "", window.location.href);
+    try { window.sessionStorage.setItem(activeGameStorageKey, JSON.stringify({ type: "quiz", game: gameId })); } catch {}
     activeQuizGameRef.current = gameId;
     setActiveQuizGame(gameId);
   };
@@ -525,6 +564,7 @@ export default function HomeActivityZones({ userId, initialSection, standalone =
       window.history.pushState({ shoppersOceanZone: true, shoppersOceanClassicGame: game }, "", window.location.href);
       classicGameStartedRef.current = game;
       setClassicGameStarted(game);
+      try { window.sessionStorage.setItem(activeGameStorageKey, JSON.stringify({ type: "classic", game, session: classicGameSessionRef.current, interacted: false })); } catch {}
       setClassicGameOpening(false);
     } catch (error) {
       setClassicGameOpening(false);
@@ -747,7 +787,7 @@ useEffect(() => {
         ) : (
           <div ref={activityTargetRef} className={standalone ? "min-h-[55vh] w-full scroll-mt-24" : "min-h-[55vh] scroll-mt-24 rounded-3xl border border-white/20 bg-white p-4 shadow-2xl sm:p-7"} style={{ touchAction: "pan-x pan-y pinch-zoom", WebkitOverflowScrolling: "touch" }}>
             {!musicPianoStarted && !englishTopicOpen && !oneWordSubstituteOpen && (<div className="mb-5 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex flex-col items-start gap-2"><button type="button" onClick={() => { if (standalone) { window.location.assign("/"); return; } if (classicGameStartedRef.current || activeQuizGameRef.current !== null || activeZoneRef.current !== null || selected.action === "learning") window.history.back(); }} className="rounded-full border border-indigo-300 bg-gradient-to-r from-indigo-700 via-blue-700 to-cyan-600 px-5 py-2.5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-110">{standalone ? "← Back to Home" : classicGameStartedRef.current || activeQuizGame !== null || englishAcademyEntered || selected.action === "learning" ? "← Back" : "← Back to all zones"}</button>{(classicGameStarted === "chess" || classicGameStarted === "snakes-ladders" || classicGameStarted === "ocean-solitaire" || classicGameStarted === "archery3d" || classicGameStarted === "ocean-carrom" || classicGameStarted === "urban-rider-final") && <p className="text-sm font-black text-indigo-800">{classicQuota.loading ? "Checking quota…" : formatFreeQuotaLabel(Number(classicQuota.remainingByType[classicGameStarted === "chess" ? "chess" : classicGameStarted === "snakes-ladders" ? "snakes-ladders" : classicGameStarted === "archery3d" ? "archery3d" : classicGameStarted === "ocean-carrom" ? "ocean-carrom" : classicGameStarted === "urban-rider-final" ? "urban-rider-final" : "ocean-solitaire"] ?? 0), classicQuota.isAdmin || classicQuota.isSubscribed, "game")}</p>}</div>
+                <div className="flex flex-col items-start gap-2"><button type="button" onClick={() => { if (classicGameStartedRef.current || activeQuizGameRef.current !== null) { window.history.back(); return; } if (standalone) { window.location.assign("/"); return; } if (activeZoneRef.current !== null || selected.action === "learning") window.history.back(); }} className="rounded-full border border-indigo-300 bg-gradient-to-r from-indigo-700 via-blue-700 to-cyan-600 px-5 py-2.5 text-sm font-black text-white shadow-lg transition hover:-translate-y-0.5 hover:brightness-110">{classicGameStartedRef.current || activeQuizGame !== null ? "← Back" : standalone ? "← Back to Home" : englishAcademyEntered || selected.action === "learning" ? "← Back" : "← Back to all zones"}</button>{(classicGameStarted === "chess" || classicGameStarted === "snakes-ladders" || classicGameStarted === "ocean-solitaire" || classicGameStarted === "archery3d" || classicGameStarted === "ocean-carrom" || classicGameStarted === "urban-rider-final") && <p className="text-sm font-black text-indigo-800">{classicQuota.loading ? "Checking quota…" : formatFreeQuotaLabel(Number(classicQuota.remainingByType[classicGameStarted === "chess" ? "chess" : classicGameStarted === "snakes-ladders" ? "snakes-ladders" : classicGameStarted === "archery3d" ? "archery3d" : classicGameStarted === "ocean-carrom" ? "ocean-carrom" : classicGameStarted === "urban-rider-final" ? "urban-rider-final" : "ocean-solitaire"] ?? 0), classicQuota.isAdmin || classicQuota.isSubscribed, "game")}</p>}</div>
                 {activeQuizGame === null && !classicGameStarted && selected.action !== "games" && <span className={`rounded-full bg-gradient-to-r ${selected.tone} px-4 py-2 text-sm font-black text-white shadow`}>{selected.icon} {selected.name}</span>}
             </div>            )}
             {selected.action === "games" && (
