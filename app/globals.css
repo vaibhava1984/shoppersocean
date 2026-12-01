@@ -195,3 +195,11 @@
   text-shadow: none;
   animation: none;
 }
+/* Flipbook: keep nav arrows below the page */
+div:has(> .flipbook-arrow) { padding-bottom: 64px; }
+.flipbook-arrow {
+  top: auto !important;
+  bottom: 0 !important;
+  --tw-translate-y: 0 !important;
+  translate: none !important;
+    }
