@@ -496,7 +496,7 @@ export default function FlipbookReader({ pdfUrl, fileName }: FlipbookReaderProps
                 onPointerDown={event => event.stopPropagation()}
                 onClick={() => void goToPage(page - 1)}
                 disabled={page <= 1 || rendering || !!turning}
-                className="absolute left-2 top-[calc(50%+18px)] z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white shadow-lg backdrop-blur-sm transition hover:bg-black/65 disabled:opacity-15 sm:left-5 sm:h-11 sm:w-11"
+                className="absolute left-2 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white shadow-lg backdrop-blur-sm transition hover:bg-black/65 disabled:opacity-15 sm:left-5 sm:h-11 sm:w-11"
                 aria-label="Previous page"
               >
                 <ChevronLeft size={23} />
@@ -506,7 +506,7 @@ export default function FlipbookReader({ pdfUrl, fileName }: FlipbookReaderProps
                 onPointerDown={event => event.stopPropagation()}
                 onClick={() => void goToPage(page + 1)}
                 disabled={page >= pdf.numPages || rendering || !!turning}
-                className="absolute right-2 top-[calc(50%+18px)] z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white shadow-lg backdrop-blur-sm transition hover:bg-black/65 disabled:opacity-15 sm:right-5 sm:h-11 sm:w-11"
+                className="absolute right-2 top-1/2 z-30 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-full border border-white/10 bg-black/40 text-white shadow-lg backdrop-blur-sm transition hover:bg-black/65 disabled:opacity-15 sm:right-5 sm:h-11 sm:w-11"
                 aria-label="Next page"
               >
                 <ChevronRight size={23} />
