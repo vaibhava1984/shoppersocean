@@ -31,4 +31,5 @@ jobs:
       - name: TypeScript check
         run: bunx tsc --noEmit
       - name: Next.js production build
+        if: always()
         run: bun run build
