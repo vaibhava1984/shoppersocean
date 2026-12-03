@@ -473,7 +473,7 @@ export default function BookFlipbook({ bookId, title, onShareBook }: Props) {
             
           </div>
         </div>
-        <div className="flex w-full min-w-full shrink-0 items-center justify-between px-1 pt-1">
+        <div className="flex w-full min-w-full shrink-0 items-center justify-between px-1 pt-3">
           <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full bg-transparent p-0 text-slate-800 drop-shadow-[0_2px_3px_rgba(255,255,255,0.9)] hover:bg-transparent hover:text-slate-950 disabled:opacity-25" disabled={page <= 1 || turning || rendering} onPointerDown={(event) => event.stopPropagation()} onClick={() => changePage(page - 1)} aria-label="Previous page"><ArrowLeft className="h-8 w-8 stroke-[3.25]" /></Button>
           <Button variant="ghost" size="icon" className="h-10 w-10 rounded-full bg-transparent p-0 text-slate-800 drop-shadow-[0_2px_3px_rgba(255,255,255,0.9)] hover:bg-transparent hover:text-slate-950 disabled:opacity-25" disabled={page >= pageCount || turning || rendering} onPointerDown={(event) => event.stopPropagation()} onClick={() => changePage(page + 1)} aria-label="Next page"><ArrowRight className="h-8 w-8 stroke-[3.25]" /></Button>
         </div>
