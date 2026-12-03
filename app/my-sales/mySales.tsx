@@ -138,14 +138,13 @@ export default async function MySales({ authorId, timeFrame = "thismonth" }: Pro
             id="timeFrame"
             name="timeFrame"
             defaultValue={timeFrame}
-            onChange={(event) => {
-              const form = event.currentTarget.form;
-              form?.requestSubmit();
-            }}
             className="min-w-44 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
           >
             {periods.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
           </select>
+          <button type="submit" className="rounded-md bg-blue-600 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-300">
+            Apply
+          </button>
         </form>
       </div>
 
