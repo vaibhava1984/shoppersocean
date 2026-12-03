@@ -22,8 +22,8 @@ export default async function MySalesPage({ searchParams }: { searchParams?: Pro
   }
 
   const params = searchParams ? await searchParams : {};
-  const allowed = ["today", "week", "month", "year", "untilnow"] as const;
-  const timeFrame = allowed.includes(params.timeFrame as any) ? params.timeFrame as typeof allowed[number] : "month";
+  const allowed = ["today", "yesterday", "last7days", "thismonth", "lastmonth", "tillnow"] as const;
+  const timeFrame = allowed.includes(params.timeFrame as any) ? params.timeFrame as typeof allowed[number] : "thismonth";
 
   return (
     <div className="min-h-screen bg-slate-50 text-slate-900">
