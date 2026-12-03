@@ -93,11 +93,24 @@ export default async function MySales({ authorId, timeFrame = "thismonth" }: Pro
     sales = (await db.prepare(sql).bind(...args).all<any>()).results || [];
   }
 
-  const totalSalesVolume = sales.length;
+  const getGrossInr = (sale: typeof sales[number]) => {
+    if (sale.sale_amount_inr !== null && sale.sale_amount_inr !== undefined) {
+      const storedGross = Number(sale.sale_amount_inr);
+      return Number.isFinite(storedGross) ? storedGross : null;
+    }
+    if (String(sale.currency || "").toUpperCase() === "INR") {
+      const amount = Number(sale.amount);
+      return Number.isFinite(amount) ? amount : null;
+    }
+    return null;
+  };
+  const totalSalesVolume = sales.reduce((sum, sale) => sum + (getGrossInr(sale) ?? 0), 0);
   const totalRoyalty = sales.reduce((sum, sale) => {
-    const grossInr = Number(sale.sale_amount_inr ?? sale.amount);
-    const feeInr = Number(sale.gateway_fee_inr);
-    if (!Number.isFinite(grossInr) || !Number.isFinite(feeInr)) return sum;
+    const grossInr = getGrossInr(sale);
+    const feeInr = sale.gateway_fee_inr === null || sale.gateway_fee_inr === undefined
+      ? null
+      : Number(sale.gateway_fee_inr);
+    if (grossInr === null || feeInr === null || !Number.isFinite(feeInr)) return sum;
     return sum + Math.max(0, grossInr - feeInr) * 0.75;
   }, 0);
 
@@ -130,8 +143,8 @@ export default async function MySales({ authorId, timeFrame = "thismonth" }: Pro
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <section className="min-h-32 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-sm font-semibold text-slate-600">Total Sales Volume</h2>
-          <p className="mt-3 text-3xl font-bold text-slate-900">{totalSalesVolume}</p>
-          <p className="mt-1 text-sm text-slate-500">{totalSalesVolume === 1 ? "completed sale" : "completed sales"}</p>
+          <p className="mt-3 text-3xl font-bold text-slate-900">{inr(totalSalesVolume)}</p>
+          <p className="mt-1 text-sm text-slate-500">{sales.length} {sales.length === 1 ? "completed sale" : "completed sales"}</p>
         </section>
         <section className="min-h-32 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           <h2 className="text-sm font-semibold text-slate-600">Total Sales Revenue Earned</h2>
@@ -159,10 +172,12 @@ export default async function MySales({ authorId, timeFrame = "thismonth" }: Pro
             </thead>
             <tbody>
               {sales.map((sale) => {
-                const grossInr = Number(sale.sale_amount_inr ?? sale.amount);
-                const feeInr = Number(sale.gateway_fee_inr);
-                const feeKnown = Number.isFinite(feeInr);
-                const royalty = feeKnown && Number.isFinite(grossInr)
+                const grossInr = getGrossInr(sale);
+                const feeInr = sale.gateway_fee_inr === null || sale.gateway_fee_inr === undefined
+                  ? null
+                  : Number(sale.gateway_fee_inr);
+                const feeKnown = feeInr !== null && Number.isFinite(feeInr);
+                const royalty = feeKnown && grossInr !== null
                   ? Math.max(0, grossInr - feeInr) * 0.75
                   : null;
                 return (
@@ -170,8 +185,8 @@ export default async function MySales({ authorId, timeFrame = "thismonth" }: Pro
                     <td className="px-5 py-3">
                       <Link className="font-medium text-blue-700 hover:underline" href={"/book/" + sale.book_id}>{sale.title}</Link>
                     </td>
-                    <td className="whitespace-nowrap px-5 py-3">{inr(grossInr)}</td>
-                    <td className="whitespace-nowrap px-5 py-3">{feeKnown ? inr(feeInr) : "Pending"}</td>
+                    <td className="whitespace-nowrap px-5 py-3">{grossInr === null ? "Pending conversion" : inr(grossInr)}</td>
+                    <td className="whitespace-nowrap px-5 py-3">{feeKnown ? inr(feeInr as number) : "Pending"}</td>
                     <td className="whitespace-nowrap px-5 py-3 font-medium">{royalty === null ? "Pending" : inr(royalty)}</td>
                     <td className="px-5 py-3">{sale.payment_method || sale.gateway_name || sale.currency || "—"}</td>
                     <td className="whitespace-nowrap px-5 py-3">{new Date(sale.created_at).toLocaleString("en-IN", { timeZone: "Asia/Kolkata" })}</td>
