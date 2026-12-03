@@ -4,8 +4,8 @@ import { getD1 } from "@/utils/cloudflare/d1";
 type TimeFrame = "today" | "yesterday" | "last7days" | "thismonth" | "lastmonth" | "tillnow";
 type Props = { authorId: string; timeFrame?: TimeFrame };
 
-function getPeriodStart(timeFrame: TimeFrame) {
-  if (timeFrame === "tillnow") return null;
+function getPeriodBounds(timeFrame: TimeFrame) {
+  if (timeFrame === "tillnow") return { since: null as string | null, until: null as string | null };
 
   // Dashboard reporting periods use India Standard Time consistently.
   const now = new Date();
@@ -14,20 +14,27 @@ function getPeriodStart(timeFrame: TimeFrame) {
   const month = istNow.getUTCMonth();
   const day = istNow.getUTCDate();
   let start: Date;
+  let end: Date;
 
   if (timeFrame === "today") {
     start = new Date(Date.UTC(year, month, day));
+    end = new Date(Date.UTC(year, month, day + 1));
   } else if (timeFrame === "yesterday") {
     start = new Date(Date.UTC(year, month, day - 1));
+    end = new Date(Date.UTC(year, month, day));
   } else if (timeFrame === "last7days") {
     start = new Date(Date.UTC(year, month, day - 6));
+    end = new Date(Date.UTC(year, month, day + 1));
   } else if (timeFrame === "lastmonth") {
     start = new Date(Date.UTC(year, month - 1, 1));
+    end = new Date(Date.UTC(year, month, 1));
   } else {
     start = new Date(Date.UTC(year, month, 1));
+    end = new Date(Date.UTC(year, month, day + 1));
   }
 
-  return new Date(start.getTime() - 330 * 60 * 1000).toISOString();
+  const toUtcIso = (date: Date) => new Date(date.getTime() - 330 * 60 * 1000).toISOString();
+  return { since: toUtcIso(start), until: toUtcIso(end) };
 }
 
 const periods: Array<[TimeFrame, string]> = [
@@ -59,7 +66,7 @@ export default async function MySales({ authorId, timeFrame = "thismonth" }: Pro
   ).results || [];
 
   const ids = books.map((book) => book.id);
-  const since = getPeriodStart(timeFrame);
+  const { since, until } = getPeriodBounds(timeFrame);
   let sales: Array<{
     id: string;
     book_id: string;
@@ -86,10 +93,12 @@ export default async function MySales({ authorId, timeFrame = "thismonth" }: Pro
       "AND b.author_id = ? AND COALESCE(b.is_deleted, 0) = 0 " +
       "AND p.status = 'completed' AND o.status = 'completed'";
     if (since) sql += " AND p.created_at >= ?";
+    if (until) sql += " AND p.created_at < ?";
     sql += " ORDER BY p.created_at DESC";
 
     const args: Array<string> = [...ids, authorId];
     if (since) args.push(since);
+    if (until) args.push(until);
     sales = (await db.prepare(sql).bind(...args).all<any>()).results || [];
   }
 
@@ -156,7 +165,7 @@ export default async function MySales({ authorId, timeFrame = "thismonth" }: Pro
       <details className="overflow-hidden rounded-xl border border-slate-200 bg-white shadow-sm">
         <summary className="flex cursor-pointer list-none items-center justify-between gap-3 px-5 py-4 font-semibold text-blue-700 hover:bg-blue-50 [&::-webkit-details-marker]:hidden">
           <span>Sales Details</span>
-          <span className="text-sm font-normal text-slate-500">{totalSalesVolume} {totalSalesVolume === 1 ? "sale" : "sales"} · Tap to view</span>
+          <span className="text-sm font-normal text-slate-500">{sales.length} {sales.length === 1 ? "sale" : "sales"} · Tap to view</span>
         </summary>
         <div className="overflow-x-auto border-t border-slate-200">
           <table className="w-full min-w-[760px] text-left text-sm">
