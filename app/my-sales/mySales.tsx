@@ -494,6 +494,44 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
       })
     : [];
 
+  // Use the exact same completed-payment, confirmed-fee, and author-share
+  // calculation as the monthly/yearly calculator for a selected date range.
+  const dateKeyForRevenueRow = (row: any) => {
+    const value = row.created_at || row.updated_at || row.order_created_at;
+    const timestamp = value ? new Date(value).getTime() : NaN;
+    if (!Number.isFinite(timestamp)) return "";
+    const parts = new Intl.DateTimeFormat("en-CA", {
+      timeZone: "Asia/Kolkata",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+    }).formatToParts(new Date(timestamp));
+    return `${parts.find((part) => part.type === "year")?.value}-${parts.find((part) => part.type === "month")?.value}-${parts.find((part) => part.type === "day")?.value}`;
+  };
+  const rangeRevenueRows = hasRange
+    ? revenueRows.filter((row) => {
+        const key = dateKeyForRevenueRow(row);
+        return key && key >= fromDate && key <= toDate;
+      })
+    : [];
+  let rangeNetRevenue = 0;
+  let rangePendingCount = 0;
+  for (const row of rangeRevenueRows) {
+    const gross = row.paypal_capture_id
+      ? (row.paypal_gross_amount_inr == null ? null : Number(row.paypal_gross_amount_inr))
+      : toINR(Number(row.amount), String(row.currency || "INR"));
+    const fee = row.gateway_fee_inr == null ? NaN : Number(row.gateway_fee_inr);
+    const valid = gross != null && gross >= 0 && Number.isFinite(fee) && fee >= 0;
+    if (!valid) {
+      rangePendingCount += 1;
+      continue;
+    }
+    const net = Math.max(0, gross - fee);
+    const isOwnBook = Boolean(isAdmin && authorId && String(row.book_author_id || "") === authorId);
+    rangeNetRevenue += net * (isAdmin ? (isOwnBook ? 1 : 0.25) : 0.75);
+  }
+  rangeNetRevenue = Number(rangeNetRevenue.toFixed(2));
+
   return (
     <main className="mx-auto max-w-5xl space-y-4 px-4 sm:px-6">
       <SalesSummary {...salesSummary} />
@@ -519,6 +557,10 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
             <div>
               <h2 className="font-semibold text-slate-900">Sales Results</h2>
               <p className="text-xs text-slate-500">{fromDate} to {toDate} · {filteredSales.length} {filteredSales.length === 1 ? "sale" : "sales"}</p>
+              <p className="mt-1 text-sm font-semibold text-slate-800">
+                Net revenue: {formatPrice(rangeNetRevenue, "INR")}
+                {rangePendingCount > 0 ? <span className="ml-2 text-xs font-normal text-amber-700">· {rangePendingCount} awaiting gateway-fee confirmation</span> : null}
+              </p>
             </div>
             <Link href="/my-sales" className="text-sm font-medium text-blue-700 hover:underline">Clear filter</Link>
           </div>
