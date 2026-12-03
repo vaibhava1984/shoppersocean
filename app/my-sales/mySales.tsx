@@ -5,6 +5,7 @@ import { COUNTRIES } from "@/utils/countries";
 import { fetchExchangeRates } from "@/utils/currency";
 import { ensurePaypalSchema, getPaypalAccessToken, paypalApiUrl } from "@/utils/paypal";
 import SalesSummary from "./SalesSummary";
+import SalesDetails from "./SalesDetails";
 import RevenueCalculator from "./RevenueCalculator";
 
 type Props = { authorId: string | null; isAdmin: boolean; fromDate?: string; toDate?: string };
@@ -443,6 +444,9 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
   const yesterdayKey = shiftDateKey(todayKey, -1);
   const sevenDaysAgoKey = shiftDateKey(todayKey, -6);
   const currentMonthPrefix = todayKey.slice(0, 7);
+  const [todayYear, todayMonth] = todayKey.slice(0, 7).split("-").map(Number);
+  const previousMonthDate = new Date(Date.UTC(todayYear, todayMonth - 2, 1));
+  const previousMonthPrefix = `${previousMonthDate.getUTCFullYear()}-${String(previousMonthDate.getUTCMonth() + 1).padStart(2, "0")}`;
   const dateKeyForSale = (sale: any) => {
     const ts = saleTimestamp(sale);
     if (!ts) return "";
@@ -457,23 +461,45 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
     const amount = Number(sale.amount);
     return String(sale.currency || "").toUpperCase() === "INR" && Number.isFinite(amount) && amount >= 0 ? amount : null;
   };
+  const revenueByPaymentId = new Map<string, any>(
+    revenueRows.map((row) => [String(row.payment_id || ""), row] as [string, any])
+  );
   const summaryFor = (matches: any[]) => {
-    const result = { total: 0, razorpay: 0, paypal: 0, count: 0, pendingConversion: 0 };
+    const result = { total: 0, razorpay: 0, paypal: 0, count: 0, pendingConversion: 0, revenue: 0, pendingRevenue: 0 };
     for (const sale of matches) {
       result.count += 1;
       const amount = saleAmountINR(sale);
       if (amount == null) {
         result.pendingConversion += 1;
+      } else {
+        result.total += amount;
+        const method = String(sale.payment_method || sale.gateway_name || (sale.paypal_capture_id ? "PayPal" : "Razorpay")).toLowerCase();
+        if (method.includes("paypal")) result.paypal += amount;
+        else result.razorpay += amount;
+      }
+
+      const row = revenueByPaymentId.get(String(sale.payment_id || ""));
+      if (!row) {
+        result.pendingRevenue += 1;
         continue;
       }
-      result.total += amount;
-      const method = String(sale.payment_method || sale.gateway_name || (sale.paypal_capture_id ? "PayPal" : "Razorpay")).toLowerCase();
-      if (method.includes("paypal")) result.paypal += amount;
-      else result.razorpay += amount;
+      const gross = row.paypal_capture_id
+        ? (row.paypal_gross_amount_inr == null ? null : Number(row.paypal_gross_amount_inr))
+        : toINR(Number(row.amount), String(row.currency || "INR"));
+      const fee = row.gateway_fee_inr == null ? NaN : Number(row.gateway_fee_inr);
+      const valid = gross != null && gross >= 0 && Number.isFinite(fee) && fee >= 0;
+      if (!valid) {
+        result.pendingRevenue += 1;
+        continue;
+      }
+      const net = Math.max(0, gross - fee);
+      const isOwnBook = Boolean(isAdmin && authorId && String(row.book_author_id || "") === authorId);
+      result.revenue += net * (isAdmin ? (isOwnBook ? 1 : 0.25) : 0.75);
     }
     result.total = Number(result.total.toFixed(2));
     result.razorpay = Number(result.razorpay.toFixed(2));
     result.paypal = Number(result.paypal.toFixed(2));
+    result.revenue = Number(result.revenue.toFixed(2));
     return result;
   };
   const salesSummary = {
@@ -484,6 +510,11 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
       return key >= sevenDaysAgoKey && key <= todayKey;
     })),
     thisMonth: summaryFor(sales.filter((sale) => dateKeyForSale(sale).slice(0, 7) === currentMonthPrefix)),
+    lastMonth: summaryFor(sales.filter((sale) => dateKeyForSale(sale).slice(0, 7) === previousMonthPrefix)),
+    tillNow: summaryFor(sales.filter((sale) => {
+      const key = dateKeyForSale(sale);
+      return key !== "" && key <= todayKey;
+    })),
   };
 
   const hasRange = Boolean(fromDate && toDate && fromDate <= toDate);
@@ -494,48 +525,11 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
       })
     : [];
 
-  // Use the exact same completed-payment, confirmed-fee, and author-share
-  // calculation as the monthly/yearly calculator for a selected date range.
-  const dateKeyForRevenueRow = (row: any) => {
-    const value = row.created_at || row.updated_at || row.order_created_at;
-    const timestamp = value ? new Date(value).getTime() : NaN;
-    if (!Number.isFinite(timestamp)) return "";
-    const parts = new Intl.DateTimeFormat("en-CA", {
-      timeZone: "Asia/Kolkata",
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-    }).formatToParts(new Date(timestamp));
-    return `${parts.find((part) => part.type === "year")?.value}-${parts.find((part) => part.type === "month")?.value}-${parts.find((part) => part.type === "day")?.value}`;
-  };
-  const rangeRevenueRows = hasRange
-    ? revenueRows.filter((row) => {
-        const key = dateKeyForRevenueRow(row);
-        return key && key >= fromDate && key <= toDate;
-      })
-    : [];
-  let rangeNetRevenue = 0;
-  let rangePendingCount = 0;
-  for (const row of rangeRevenueRows) {
-    const gross = row.paypal_capture_id
-      ? (row.paypal_gross_amount_inr == null ? null : Number(row.paypal_gross_amount_inr))
-      : toINR(Number(row.amount), String(row.currency || "INR"));
-    const fee = row.gateway_fee_inr == null ? NaN : Number(row.gateway_fee_inr);
-    const valid = gross != null && gross >= 0 && Number.isFinite(fee) && fee >= 0;
-    if (!valid) {
-      rangePendingCount += 1;
-      continue;
-    }
-    const net = Math.max(0, gross - fee);
-    const isOwnBook = Boolean(isAdmin && authorId && String(row.book_author_id || "") === authorId);
-    rangeNetRevenue += net * (isAdmin ? (isOwnBook ? 1 : 0.25) : 0.75);
-  }
-  rangeNetRevenue = Number(rangeNetRevenue.toFixed(2));
-
   return (
     <main className="mx-auto max-w-5xl space-y-4 px-4 sm:px-6">
       <SalesSummary {...salesSummary} />
 
+      <SalesDetails>
       <section className="rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-5">
         <h2 className="text-base font-semibold text-slate-900">Filter Sales by Date</h2>
         <form method="get" action="/my-sales" className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
@@ -557,10 +551,6 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
             <div>
               <h2 className="font-semibold text-slate-900">Sales Results</h2>
               <p className="text-xs text-slate-500">{fromDate} to {toDate} · {filteredSales.length} {filteredSales.length === 1 ? "sale" : "sales"}</p>
-              <p className="mt-1 text-sm font-semibold text-slate-800">
-                Net revenue: {formatPrice(rangeNetRevenue, "INR")}
-                {rangePendingCount > 0 ? <span className="ml-2 text-xs font-normal text-amber-700">· {rangePendingCount} awaiting gateway-fee confirmation</span> : null}
-              </p>
             </div>
             <Link href="/my-sales" className="text-sm font-medium text-blue-700 hover:underline">Clear filter</Link>
           </div>
@@ -596,6 +586,7 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
       ) : (
         <p className="px-1 text-xs text-slate-500">Choose a from date and to date to view sales for that period.</p>
       )}
+      </SalesDetails>
       <RevenueCalculator monthly={monthlyRevenue} yearly={yearlyRevenue} />
     </main>
   );

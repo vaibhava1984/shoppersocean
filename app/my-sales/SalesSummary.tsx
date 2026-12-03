@@ -2,8 +2,8 @@
 
 import { useState } from "react";
 
-type Period = "today" | "yesterday" | "last7Days" | "thisMonth";
-type GatewayTotals = { total: number; razorpay: number; paypal: number; count: number; pendingConversion: number };
+type Period = "today" | "yesterday" | "last7Days" | "thisMonth" | "lastMonth" | "tillNow";
+type GatewayTotals = { total: number; razorpay: number; paypal: number; count: number; pendingConversion: number; revenue: number; pendingRevenue: number };
 type Props = Record<Period, GatewayTotals>;
 
 function money(value: number) {
@@ -33,6 +33,8 @@ export default function SalesSummary(props: Props) {
           <option value="yesterday">Yesterday</option>
           <option value="last7Days">Last 7 Days</option>
           <option value="thisMonth">This Month</option>
+          <option value="lastMonth">Last Month</option>
+          <option value="tillNow">Till Now</option>
         </select>
       </div>
       <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
@@ -43,6 +45,14 @@ export default function SalesSummary(props: Props) {
           <span>Razorpay: <strong className="text-slate-800">{money(totals.razorpay)}</strong></span>
           <span>PayPal: <strong className="text-slate-800">{money(totals.paypal)}</strong></span>
         </div>
+      </div>
+      <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Total Revenue Earned</p>
+        <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900">{money(totals.revenue)}</p>
+        <p className="mt-1 text-xs text-slate-500">
+          After payment gateway fees and Shoppers Ocean revenue sharing
+          {totals.pendingRevenue ? ` · ${totals.pendingRevenue} sale${totals.pendingRevenue === 1 ? "" : "s"} awaiting fee or conversion confirmation` : ""}
+        </p>
       </div>
     </section>
   );
