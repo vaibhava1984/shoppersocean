@@ -1,0 +1,20 @@
+name: Temporary Cloudflare OpenNext validation
+on:
+  push:
+    branches:
+      - author-sales-dashboard-repair-review
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  cloudflare-build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - name: Install dependencies
+        run: bun install --no-save
+      - name: Build Cloudflare Worker output only
+        run: bun run build:cloudflare
