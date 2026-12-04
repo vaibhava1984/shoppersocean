@@ -47,7 +47,7 @@ export default function SalesSummary(props: Props) {
         </div>
       </div>
       <div className="rounded-xl border border-slate-200 bg-white px-5 py-4 shadow-sm">
-        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Total Revenue Earned</p>
+        <p className="text-xs font-medium uppercase tracking-wide text-slate-500">Total Sales Revenue Earned</p>
         <p className="mt-1 text-3xl font-bold tracking-tight text-slate-900">{money(totals.revenue)}</p>
         <p className="mt-1 text-xs text-slate-500">
           After payment gateway fees and Shoppers Ocean revenue sharing
