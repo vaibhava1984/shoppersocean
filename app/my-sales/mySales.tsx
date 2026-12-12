@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { getD1 } from "@/utils/cloudflare/d1";
 import { ensureBookHistoryTable } from "@/utils/book-history";
 
