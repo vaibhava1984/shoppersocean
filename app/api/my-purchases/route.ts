@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/utils/auth/session";
 import { getD1 } from "@/utils/cloudflare/d1";
 import { ensurePaypalSchema } from "@/utils/paypal";
+import { ensureBookHistoryTable } from "@/utils/book-history";
 
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
@@ -25,6 +26,7 @@ export async function GET() {
     }
 
     await ensurePaypalSchema(db);
+    await ensureBookHistoryTable(db);
 
     const result = await db.prepare(
       `SELECT
@@ -34,7 +36,7 @@ export async function GET() {
         o.currency AS original_currency,
         o.status,
         b.id AS book_id,
-        b.title AS book_title,
+        COALESCE(b.title, s.title) AS book_title,
         p.amount AS payment_amount,
         p.currency AS payment_currency,
         p.original_amount AS payment_original_amount,
