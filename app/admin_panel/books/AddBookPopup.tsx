@@ -6,7 +6,7 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { BookType } from "@/types/Books.type"
 import { useToast } from "@/hooks/use-toast"
-import { SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages"
+import { isExcludedBookLanguage, SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages"
 import { SUPPORTED_BOOK_GENRES } from "@/utils/book-genres"
 
 interface Author {
@@ -64,7 +64,7 @@ export default function AddBookPopup(props: propsType) {
     const bookFileInputRef = useRef<HTMLInputElement>(null);
 
     const sortedAuthors = [...authors].sort((a, b) => a.name.localeCompare(b.name));
-    const languageOptions = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...(book?.language ? [book.language] : [])])).sort((a, b) => a.localeCompare(b));
+    const languageOptions = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...(book?.language ? [book.language] : [])])).filter((language) => !isExcludedBookLanguage(language)).sort((a, b) => a.localeCompare(b));
 
     const [formData, setFormData] = useState<Omit<BookType, 'id' | 'author_name' | 'updated_at'>>({
         title: book?.title ?? '',
