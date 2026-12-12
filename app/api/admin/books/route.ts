@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getD1 } from "@/utils/cloudflare/d1";
 import { requireAdmin } from "@/utils/auth/requireUser";
 import { ensureBookPricingTable } from "@/utils/book-pricing";
+import { SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages";
 
 function parseBook(row: any) {
   let coverImages: string[] = [];
@@ -72,6 +73,12 @@ async function saveBook(request: Request, id?: string) {
   const body = await request.json();
   await ensureBookPricingTable(db);
   const title = String(body.title ?? "").trim();
+  const requestedLanguage = String(body.language ?? "English").trim();
+  if (!SUPPORTED_BOOK_LANGUAGES.some((language) => language.toLowerCase() === requestedLanguage.toLowerCase())) {
+    return NextResponse.json({ error: "This book language is no longer supported." }, { status: 400 });
+  }
+
+
   const authorId = String(body.author_id ?? "").trim();
   if (!title || !authorId) return NextResponse.json({ error: "Book title and author are required" }, { status: 400 });
 
