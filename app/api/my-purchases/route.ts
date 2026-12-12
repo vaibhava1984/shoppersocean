@@ -22,7 +22,7 @@ export async function GET() {
     await Promise.all([ensurePaypalSchema(db), ensureSubscriptionSchema(db), ensureBookHistoryTable(db)]);
     const [purchaseResult, subscription] = await Promise.all([
       db.prepare(`SELECT o.id, o.created_at AS order_date, o.amount AS original_amount, o.currency AS original_currency, o.status,
-        b.id AS book_id, COALESCE(b.title,s.title) AS book_title, p.amount AS payment_amount, p.currency AS payment_currency,
+        COALESCE(b.id,s.book_id) AS book_id, COALESCE(b.title,s.title) AS book_title, p.amount AS payment_amount, p.currency AS payment_currency,
         p.original_amount AS payment_original_amount, p.original_currency AS payment_original_currency,
         p.payment_method AS stored_payment_method
         FROM orders o LEFT JOIN books b ON b.id = o.book_id LEFT JOIN book_history_snapshots s ON s.book_id = o.book_id LEFT JOIN payments p ON p.order_id = o.id
