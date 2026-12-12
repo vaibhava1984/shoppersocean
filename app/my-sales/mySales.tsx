@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getD1 } from "@/utils/cloudflare/d1";
+import { ensureBookHistoryTable } from "@/utils/book-history";
 
 type TimeFrame = "today" | "yesterday" | "last7days" | "thismonth" | "lastmonth" | "tillnow";
 type Props = { authorId: string; timeFrame?: TimeFrame };
@@ -59,48 +60,27 @@ export default async function MySales({ authorId, timeFrame = "thismonth" }: Pro
   const db = getD1();
   if (!db) throw new Error("Cloudflare D1 is not available");
 
-  const books = (await db
-    .prepare("SELECT id, title FROM books WHERE author_id = ? AND COALESCE(is_deleted, 0) = 0 ORDER BY title ASC")
-    .bind(authorId)
-    .all<{ id: string; title: string }>()
-  ).results || [];
-
-  const ids = books.map((book) => book.id);
+  await ensureBookHistoryTable(db);
   const { since, until } = getPeriodBounds(timeFrame);
-  let sales: Array<{
-    id: string;
-    book_id: string;
-    title: string;
-    amount: number;
-    currency: string | null;
-    gateway_fee_inr: number | null;
-    sale_amount_inr: number | null;
-    payment_method: string | null;
-    gateway_name: string | null;
-    created_at: string;
-  }> = [];
-
-  if (ids.length) {
-    const placeholders = ids.map(() => "?").join(", ");
-    let sql =
-      "SELECT p.id, p.book_id, b.title, p.amount, p.currency, p.gateway_fee_inr, " +
-      "p.paypal_gross_amount_inr AS sale_amount_inr, p.payment_method, p.gateway_name, " +
-      "p.created_at " +
-      "FROM payments p " +
-      "INNER JOIN orders o ON o.id = p.order_id " +
-      "INNER JOIN books b ON b.id = p.book_id " +
-      "WHERE p.book_id IN (" + placeholders + ") " +
-      "AND b.author_id = ? AND COALESCE(b.is_deleted, 0) = 0 " +
-      "AND p.status = 'completed' AND o.status = 'completed'";
-    if (since) sql += " AND p.created_at >= ?";
-    if (until) sql += " AND p.created_at < ?";
-    sql += " ORDER BY p.created_at DESC";
-
-    const args: Array<string> = [...ids, authorId];
-    if (since) args.push(since);
-    if (until) args.push(until);
-    sales = (await db.prepare(sql).bind(...args).all<any>()).results || [];
-  }
+  const periodFilters = [
+    since ? "p.created_at >= ?" : null,
+    until ? "p.created_at < ?" : null,
+  ].filter(Boolean).join(" AND ");
+  const sql =
+    "SELECT p.id, p.book_id, COALESCE(b.title, s.title) AS title, p.amount, p.currency, p.gateway_fee_inr, " +
+    "p.paypal_gross_amount_inr AS sale_amount_inr, p.payment_method, p.gateway_name, p.created_at " +
+    "FROM payments p " +
+    "INNER JOIN orders o ON o.id = p.order_id " +
+    "LEFT JOIN books b ON b.id = p.book_id " +
+    "LEFT JOIN book_history_snapshots s ON s.book_id = p.book_id " +
+    "WHERE ((b.author_id = ? AND COALESCE(b.is_deleted, 0) = 0) OR s.author_id = ?) " +
+    "AND p.status = 'completed' AND o.status = 'completed' " +
+    (periodFilters ? "AND " + periodFilters + " " : "") +
+    "ORDER BY p.created_at DESC";
+  const args: string[] = [authorId, authorId];
+  if (since) args.push(since);
+  if (until) args.push(until);
+  const sales = (await db.prepare(sql).bind(...args).all<any>()).results || [];
 
   const getGrossInr = (sale: typeof sales[number]) => {
     if (sale.sale_amount_inr !== null && sale.sale_amount_inr !== undefined) {
@@ -191,7 +171,7 @@ export default async function MySales({ authorId, timeFrame = "thismonth" }: Pro
                 return (
                   <tr key={sale.id} className="border-t border-slate-100">
                     <td className="px-5 py-3">
-                      <Link className="font-medium text-blue-700 hover:underline" href={"/book/" + sale.book_id}>{sale.title}</Link>
+                      {sale.title}
                     </td>
                     <td className="whitespace-nowrap px-5 py-3">{grossInr === null ? "Pending conversion" : inr(grossInr)}</td>
                     <td className="whitespace-nowrap px-5 py-3">{feeKnown ? inr(feeInr as number) : "Pending"}</td>
