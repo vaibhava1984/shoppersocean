@@ -17,7 +17,7 @@ export default async function BooksForChildrenPage() {
   if (!db) throw new Error("Cloudflare D1 is not available")
 
   const result = await db.prepare(
-    "SELECT DISTINCT language FROM books WHERE COALESCE(is_deleted,0)=0 AND genre=? AND language IS NOT NULL AND TRIM(language)<>''"
+    "SELECT DISTINCT language FROM books WHERE COALESCE(is_deleted,0)=0 AND genre=? AND language IS NOT NULL AND TRIM(language)<>'' AND LOWER(TRIM(language)) NOT IN ('kannada','malayalam','tamil','telugu')"
   ).bind("Books for Children").all<{ language: string }>()
 
   const languages = Array.from(new Set([
