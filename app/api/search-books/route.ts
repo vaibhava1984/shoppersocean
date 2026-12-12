@@ -86,7 +86,7 @@ export async function GET(request:Request){
  try{
   const db=getD1();
   if(db){
-   const books=await db.prepare("SELECT id,title,author_name FROM books WHERE COALESCE(is_deleted,0)=0 ORDER BY title ASC").all<{id:string;title:string;author_name:string|null}>();
+   const books=await db.prepare("SELECT id,title,author_name FROM books WHERE COALESCE(is_deleted,0)=0 AND LOWER(TRIM(COALESCE(language, ''))) NOT IN ('kannada','malayalam','tamil','telugu') ORDER BY title ASC").all<{id:string;title:string;author_name:string|null}>();
    for(const b of books.results??[]){const titleScore=rank(b.title,q);const authorScore=b.author_name?rank(b.author_name,q)+2:999;const score=Math.min(titleScore,authorScore);if(score<999)items.push({id:String(b.id),label:b.title,detail:b.author_name??"E-book",type:"book",href:"/book/"+encodeURIComponent(b.id),score:score+.1});}
    const authors=await db.prepare("SELECT id,name FROM authors WHERE COALESCE(is_deleted,0)=0 ORDER BY name ASC").all<{id:string;name:string}>();
    for(const a of authors.results??[]){const score=rank(a.name,q);if(score<999)items.push({id:String(a.id),label:a.name,detail:"Author",type:"author",href:"/bookShelf?"+new URLSearchParams({author:String(a.id),source:"homepage"}),score:score+.1});}

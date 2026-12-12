@@ -58,9 +58,9 @@ export default async function BookShelfPage({
     }
 
     if (isCategoryBrowse) {
-        const languageResult = await db.prepare("SELECT DISTINCT language FROM books WHERE COALESCE(is_deleted, 0) = 0 AND language IS NOT NULL AND TRIM(language) != ''").all<{ language: string }>()
+        const languageResult = await db.prepare("SELECT DISTINCT language FROM books WHERE COALESCE(is_deleted, 0) = 0 AND language IS NOT NULL AND TRIM(language) != '' AND LOWER(TRIM(language)) NOT IN ('kannada','malayalam','tamil','telugu')").all<{ language: string }>()
         availableLanguages = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...(languageResult.results ?? []).map((row) => row.language.trim()).filter(Boolean)])).sort((a, b) => a.localeCompare(b))
-        const conditions = ["COALESCE(b.is_deleted, 0) = 0"]
+        const conditions = ["COALESCE(b.is_deleted, 0) = 0", "LOWER(TRIM(COALESCE(b.language, ''))) NOT IN ('kannada','malayalam','tamil','telugu')"]
         const bindings: string[] = []
         if (genre) {
             conditions.push("b.genre = ?")

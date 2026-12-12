@@ -53,7 +53,7 @@ export default async function LandingPage() {
   const [homepageBooks, authorsResult, languageRowsResult] = await Promise.all([
     getHomepageBooksServer(),
     db ? db.prepare("SELECT id AS author_id,name FROM authors WHERE COALESCE(is_deleted,0)=0 ORDER BY name ASC").all<{author_id:string;name:string}>() : Promise.resolve({ results: [] as {author_id:string;name:string}[] }),
-    db ? db.prepare("SELECT language FROM books WHERE COALESCE(is_deleted,0)=0 AND language IS NOT NULL").all<{language:string}>() : Promise.resolve({ results: [] as {language:string}[] }),
+    db ? db.prepare("SELECT language FROM books WHERE COALESCE(is_deleted,0)=0 AND language IS NOT NULL AND LOWER(TRIM(language)) NOT IN ('kannada','malayalam','tamil','telugu')").all<{language:string}>() : Promise.resolve({ results: [] as {language:string}[] }),
   ]);
   const authors = authorsResult.results ?? [];
   const languages = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...(languageRowsResult.results ?? []).map((row) => row.language).filter(Boolean)])).sort((a, b) => a.localeCompare(b));
