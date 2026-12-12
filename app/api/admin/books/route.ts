@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { getD1 } from "@/utils/cloudflare/d1";
 import { requireAdmin } from "@/utils/auth/requireUser";
 import { ensureBookPricingTable } from "@/utils/book-pricing";
+import { SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages";
 
 async function ensureBookCodeNameColumn(db: any) {
   try { await db.prepare("ALTER TABLE books ADD COLUMN code_name TEXT").run(); } catch { /* column already exists */ }
@@ -79,6 +80,10 @@ async function saveBook(request: Request, id?: string) {
   await ensureBookCodeNameColumn(db);
   const title = String(body.title ?? "").trim();
   const codeName = String(body.code_name ?? "").trim();
+  const requestedLanguage = String(body.language ?? "English").trim();
+  if (!SUPPORTED_BOOK_LANGUAGES.some((language) => language.toLowerCase() === requestedLanguage.toLowerCase())) {
+    return NextResponse.json({ error: "This book language is no longer supported." }, { status: 400 });
+  }
   const authorId = String(body.author_id ?? "").trim();
   if (!title || !authorId) return NextResponse.json({ error: "Book title and author are required" }, { status: 400 });
 
