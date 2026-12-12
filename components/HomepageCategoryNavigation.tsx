@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { SUPPORTED_BOOK_GENRES } from "@/utils/book-genres"
-import { SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages"
+import { SUPPORTED_BOOK_LANGUAGES, isBookLanguageAvailable } from "@/utils/languages"
 
 type Author = { author_id: string; name: string }
 
@@ -38,7 +38,7 @@ export default function HomepageCategoryNavigation({ authors, languages }: Props
     setOpen((current) => current === name ? null : name)
   }
   const sortedAuthors = [...authors].sort((a, b) => a.name.localeCompare(b.name))
-  const sortedLanguages = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...languages])).sort((a, b) => a.localeCompare(b))
+  const sortedLanguages = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...languages.filter(isBookLanguageAvailable)])).sort((a, b) => a.localeCompare(b))
 
   return (
     <div ref={menuRef} className="mx-auto mt-3 w-full max-w-3xl px-1 pb-8">
