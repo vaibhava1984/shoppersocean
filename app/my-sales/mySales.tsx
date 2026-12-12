@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { getD1 } from "@/utils/cloudflare/d1";
+import { ensureBookHistoryTable } from "@/utils/book-history";
 import { ensureRevenueSchema } from "@/utils/revenue";
 import { COUNTRIES } from "@/utils/countries";
 import { fetchExchangeRates } from "@/utils/currency";
@@ -39,13 +40,19 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
   if (!db) throw new Error("Cloudflare D1 is not available");
   await ensureRevenueSchema(db);
   await ensurePaypalSchema(db);
+  await ensureBookHistoryTable(db);
 
-  const books = isAdmin
+  const activeBooks = isAdmin
     ? ((await db.prepare("SELECT id,title,author_id FROM books WHERE COALESCE(is_deleted,0)=0 ORDER BY title ASC").all<{ id: string; title: string; author_id: string }>()).results || [])
     : authorId
       ? ((await db.prepare("SELECT id,title,author_id FROM books WHERE author_id=? AND COALESCE(is_deleted,0)=0 ORDER BY title ASC").bind(authorId).all<{ id: string; title: string; author_id: string }>()).results || [])
       : [];
-
+  const archivedBooks = isAdmin
+    ? ((await db.prepare("SELECT s.book_id AS id,s.title,s.author_id FROM book_history_snapshots s LEFT JOIN books b ON b.id=s.book_id WHERE b.id IS NULL").all<{ id: string; title: string; author_id: string }>()).results || [])
+    : authorId
+      ? ((await db.prepare("SELECT s.book_id AS id,s.title,s.author_id FROM book_history_snapshots s LEFT JOIN books b ON b.id=s.book_id WHERE b.id IS NULL AND s.author_id=?").bind(authorId).all<{ id: string; title: string; author_id: string }>()).results || [])
+      : [];
+  const books = [...activeBooks, ...archivedBooks];
   const ids = books.map((book) => book.id);
 
   // Reconcile PayPal orders against PayPal itself before reading dashboard totals.
@@ -224,8 +231,8 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
   if (ids.length) {
     const placeholders = ids.map(() => "?").join(",");
     const sql =
-      "SELECT o.id,o.book_id,o.created_at,o.status,b.title,p.id AS payment_id,p.amount,p.currency,p.created_at AS payment_created_at,p.updated_at,p.paypal_capture_id,p.paypal_order_id,p.paypal_gross_amount_inr,p.paypal_payer_country,p.sale_country,p.sale_region,p.sale_city,p.payment_method,p.gateway_name,u.registration_country " +
-      "FROM orders o JOIN books b ON b.id=o.book_id " +
+      "SELECT o.id,o.book_id,o.created_at,o.status,COALESCE(b.title,s.title) AS title,b.id AS live_book_id,p.id AS payment_id,p.amount,p.currency,p.created_at AS payment_created_at,p.updated_at,p.paypal_capture_id,p.paypal_order_id,p.paypal_gross_amount_inr,p.paypal_payer_country,p.sale_country,p.sale_region,p.sale_city,p.payment_method,p.gateway_name,u.registration_country " +
+      "FROM orders o LEFT JOIN books b ON b.id=o.book_id LEFT JOIN book_history_snapshots s ON s.book_id=o.book_id " +
       "JOIN payments p ON p.order_id=o.id AND p.status='completed' " +
       "LEFT JOIN users u ON u.id=o.user_id " +
       "WHERE o.book_id IN (" + placeholders + ") AND o.status='completed' " +
@@ -245,8 +252,8 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
     }
   }
   const revenueRows = ids.length ? ((await db.prepare(
-    "SELECT p.id AS payment_id,p.amount,p.currency,p.gateway_fee_inr,p.gateway_fee_amount,p.gateway_fee_currency,p.gateway_fee_checked_at,p.razorpay_payment_id,p.paypal_capture_id,p.paypal_order_id,p.paypal_gross_amount_inr,p.paypal_receivable_amount,p.paypal_receivable_currency,p.paypal_exchange_rate,p.paypal_exchange_source_currency,p.paypal_exchange_target_currency,p.paypal_payer_country,p.sale_country,p.created_at,p.updated_at,o.created_at AS order_created_at,b.author_id AS book_author_id " +
-    "FROM payments p JOIN orders o ON o.id=p.order_id JOIN books b ON b.id=p.book_id WHERE p.book_id IN (" + ids.map(() => "?").join(",") + ") AND p.status='completed' AND o.status='completed' ORDER BY COALESCE(p.updated_at,p.created_at,o.created_at) DESC"
+    "SELECT p.id AS payment_id,p.amount,p.currency,p.gateway_fee_inr,p.gateway_fee_amount,p.gateway_fee_currency,p.gateway_fee_checked_at,p.razorpay_payment_id,p.paypal_capture_id,p.paypal_order_id,p.paypal_gross_amount_inr,p.paypal_receivable_amount,p.paypal_receivable_currency,p.paypal_exchange_rate,p.paypal_exchange_source_currency,p.paypal_exchange_target_currency,p.paypal_payer_country,p.sale_country,p.created_at,p.updated_at,o.created_at AS order_created_at,COALESCE(b.author_id,s.author_id) AS book_author_id " +
+    "FROM payments p JOIN orders o ON o.id=p.order_id LEFT JOIN books b ON b.id=p.book_id LEFT JOIN book_history_snapshots s ON s.book_id=p.book_id WHERE p.book_id IN (" + ids.map(() => "?").join(",") + ") AND p.status='completed' AND o.status='completed' ORDER BY COALESCE(p.updated_at,p.created_at,o.created_at) DESC"
   ).bind(...ids).all<any>()).results || []) : [];
 
   const keyId = process.env.RAZORPAY_KEY_ID || "";
@@ -611,7 +618,7 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
                   {filteredSales.map((sale) => (
                     <tr key={sale.id} className="hover:bg-blue-50/40">
                       <td className="px-4 py-3 font-medium text-slate-800 sm:px-5">
-                        <Link className="text-blue-700 underline-offset-4 hover:underline" href={"/book/" + sale.book_id}>{sale.title}</Link>
+                        {sale.live_book_id ? <Link className="text-blue-700 underline-offset-4 hover:underline" href={"/book/" + sale.book_id}>{sale.title}</Link> : sale.title}
                       </td>
                       <td className="whitespace-nowrap px-4 py-3 font-semibold text-slate-900">{formatPrice(sale.amount, sale.currency)}</td>
                       <td className="whitespace-nowrap px-4 py-3 text-slate-600 sm:px-5">{new Date(sale.payment_created_at || sale.updated_at || sale.created_at).toLocaleString("en-IN", { dateStyle: "medium", timeStyle: "medium", timeZone: "Asia/Kolkata" })}</td>
