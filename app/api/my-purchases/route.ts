@@ -44,6 +44,7 @@ export async function GET() {
         p.payment_method AS stored_payment_method
       FROM orders o
       LEFT JOIN books b ON b.id = o.book_id
+      LEFT JOIN book_history_snapshots s ON s.book_id = o.book_id
       LEFT JOIN payments p ON p.order_id = o.id
       WHERE o.user_id = ?
       ORDER BY o.created_at DESC`
