@@ -3,7 +3,7 @@
 import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { SUPPORTED_BOOK_GENRES } from "@/utils/book-genres"
-import { SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages"
+import { isExcludedBookLanguage, SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages"
 
 type Author = { author_id: string; name: string }
 
@@ -38,7 +38,7 @@ export default function HomepageCategoryNavigation({ authors, languages }: Props
     setOpen((current) => current === name ? null : name)
   }
   const sortedAuthors = [...authors].sort((a, b) => a.name.localeCompare(b.name))
-  const sortedLanguages = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...languages])).sort((a, b) => a.localeCompare(b))
+  const sortedLanguages = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...languages])).filter((language) => !isExcludedBookLanguage(language)).sort((a, b) => a.localeCompare(b))
   const activeItemsCount = open === "genre" ? SUPPORTED_BOOK_GENRES.length : open === "author" ? Math.max(1, sortedAuthors.length) : sortedLanguages.length
   const revealStyle = (index: number) => ({ "--dropdown-item-delay": `${0.5 * index}s` } as React.CSSProperties)
 
