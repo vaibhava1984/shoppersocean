@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { getD1 } from "@/utils/cloudflare/d1";
 import { SUPPORTED_BOOK_GENRES } from "@/utils/book-genres";
-import { SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages";
+import { SUPPORTED_BOOK_LANGUAGES, isBookLanguageAvailable } from "@/utils/languages";
 
 export async function GET(request: Request) {
   try {
@@ -63,7 +63,7 @@ export async function GET(request: Request) {
       "SELECT DISTINCT language FROM books WHERE COALESCE(is_deleted,0)=0 AND language IS NOT NULL AND language LIKE ? ESCAPE '!' COLLATE NOCASE ORDER BY language ASC LIMIT 6"
     ).bind(like).all<{ language: string }>();
     const foundLanguages = new Map<string, string>();
-    for (const language of [...SUPPORTED_BOOK_LANGUAGES, ...(languageRows.results ?? []).map((row) => row.language)]) {
+    for (const language of [...SUPPORTED_BOOK_LANGUAGES, ...(languageRows.results ?? []).map((row) => row.language).filter(isBookLanguageAvailable)]) {
       if (language.toLocaleLowerCase().includes(q.toLocaleLowerCase())) foundLanguages.set(language.toLocaleLowerCase(), language);
     }
     for (const language of foundLanguages.values()) {

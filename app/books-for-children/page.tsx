@@ -1,6 +1,6 @@
 import Link from "next/link"
 import { getD1 } from "@/utils/cloudflare/d1"
-import { SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages"
+import { SUPPORTED_BOOK_LANGUAGES, isBookLanguageAvailable } from "@/utils/languages"
 
 export const dynamic = "force-dynamic"
 
@@ -14,7 +14,7 @@ export default async function BooksForChildrenPage() {
 
   const languages = Array.from(new Set([
     ...SUPPORTED_BOOK_LANGUAGES,
-    ...(result.results ?? []).map((row) => row.language).filter(Boolean),
+    ...(result.results ?? []).map((row) => row.language).filter((language) => Boolean(language) && isBookLanguageAvailable(language)),
   ])).sort((a, b) => a.localeCompare(b))
 
   return (

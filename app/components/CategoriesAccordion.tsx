@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useState } from "react"
 import { ChevronDown } from "lucide-react"
 import { SUPPORTED_BOOK_GENRES } from "@/utils/book-genres"
-import { SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages"
+import { SUPPORTED_BOOK_LANGUAGES, isBookLanguageAvailable } from "@/utils/languages"
 
 type Author = { author_id: string; name: string }
 
@@ -31,7 +31,7 @@ export default function CategoriesAccordion(props: Props) {
     const [open, setOpen] = useState<string | null>(null)
     const toggle = (name: string) => setOpen((current) => current === name ? null : name)
     const sortedAuthors = [...props.authors].sort((a, b) => a.name.localeCompare(b.name))
-    const sortedLanguages = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...props.languages])).sort((a, b) => a.localeCompare(b))
+    const sortedLanguages = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...props.languages.filter(isBookLanguageAvailable)])).sort((a, b) => a.localeCompare(b))
 
     const buttonClass = (name: string) =>
         "group relative flex min-h-14 w-full items-center justify-between overflow-hidden rounded-xl bg-blue-600 px-4 py-3 text-left text-base font-extrabold text-white shadow-lg shadow-blue-300/40 ring-1 ring-blue-300/50 transition-all duration-300 hover:-translate-y-0.5 hover:bg-blue-700 hover:shadow-xl hover:shadow-blue-400/50 active:scale-[0.98] before:pointer-events-none before:absolute before:inset-y-0 before:-left-1/2 before:w-1/3 before:skew-x-[-20deg] before:bg-gradient-to-r before:from-transparent before:via-white/35 before:to-transparent category-shimmer " +
