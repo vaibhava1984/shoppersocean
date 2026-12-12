@@ -4,7 +4,7 @@ import { getD1 } from "@/utils/cloudflare/d1"
 import Footer from "@/components/Footer"
 import BookCard from "@/components/BookCard"
 import CategoryFilterButtons from "@/components/CategoryFilterButtons"
-import { SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages"
+import { SUPPORTED_BOOK_LANGUAGES, isBookLanguageAvailable } from "@/utils/languages"
 import { redirect } from "next/navigation"
 
 export const metadata = {
@@ -47,7 +47,7 @@ export default async function BookShelfPage({
 
     if (isCategoryBrowse) {
         const languageResult = await db.prepare("SELECT DISTINCT language FROM books WHERE COALESCE(is_deleted, 0) = 0 AND language IS NOT NULL AND TRIM(language) != ''").all<{ language: string }>()
-        availableLanguages = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...(languageResult.results ?? []).map((row) => row.language.trim()).filter(Boolean)])).sort((a, b) => a.localeCompare(b))
+        availableLanguages = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...(languageResult.results ?? []).map((row) => row.language.trim()).filter((language) => Boolean(language) && isBookLanguageAvailable(language))])).sort((a, b) => a.localeCompare(b))
         const conditions = ["COALESCE(b.is_deleted, 0) = 0"]
         const bindings: string[] = []
         if (genre) {
