@@ -4,7 +4,7 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
 import { SUPPORTED_BOOK_GENRES } from "@/utils/book-genres"
-import { SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages"
+import { isExcludedBookLanguage, SUPPORTED_BOOK_LANGUAGES } from "@/utils/languages"
 
 type Props = {
   genre?: string
@@ -26,7 +26,7 @@ export default function CategoryFilterButtons({ genre = "", author = "", languag
     return () => document.removeEventListener("pointerdown", handleOutside)
   }, [open])
   const router = useRouter()
-  const availableLanguages = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...languages])).sort((a, b) => a.localeCompare(b))
+  const availableLanguages = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...languages])).filter((language) => !isExcludedBookLanguage(language)).sort((a, b) => a.localeCompare(b))
   const filters: Array<{ key: "genre" | "language"; label: string; values: string[] }> = []
 
   if (genre || author) filters.push({ key: "language", label: author ? "Choose by Language" : "Choose Your Language", values: availableLanguages })
