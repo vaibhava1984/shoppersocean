@@ -3,6 +3,20 @@ import { getD1 } from "@/utils/cloudflare/d1";
 import { requireAdmin } from "@/utils/auth/requireUser";
 import { ensureBookPricingTable } from "@/utils/book-pricing";
 
+async function ensureOriginalBookIdColumn(db: any) {
+  const readColumns = async () => {
+    const { results = [] } = await db.prepare("PRAGMA table_info(books)").all<any>();
+    return results.some((column: any) => column.name === "original_book_id");
+  };
+  if (await readColumns()) return;
+  try {
+    await db.prepare("ALTER TABLE books ADD COLUMN original_book_id TEXT").run();
+  } catch (error) {
+    // Another request may have added the column at the same time.
+    if (!(await readColumns())) throw error;
+  }
+}
+
 function parseBook(row: any) {
   let coverImages: string[] = [];
   try {
@@ -23,7 +37,7 @@ function parseBook(row: any) {
 
 const BOOK_SELECT = `SELECT
   b.id,b.title,b.description,b.published_date,b.isbn,b.price,b.ratings,b.cover_images,
-  b.binding,b.language,b.genre,b.publisher,b.pages,b.author_id,b.author_name,b.updated_at,
+  b.binding,b.language,b.original_book_id,b.genre,b.publisher,b.pages,b.author_id,b.author_name,b.updated_at,
   bp.price_inr AS price_inr,bp.price_usd AS price_usd,bp.price_eur AS price_eur,bp.price_cny AS price_cny,bp.price_rub AS price_rub,
   a.id AS joined_author_id,a.name AS joined_author_name
   FROM books b
@@ -36,6 +50,7 @@ export async function GET(request: Request) {
     if (!(await requireAdmin())) return NextResponse.json({ error: "Not allowed" }, { status: 403 });
     const db = getD1();
     if (!db) return NextResponse.json({ error: "Cloudflare database is unavailable" }, { status: 503 });
+    await ensureOriginalBookIdColumn(db);
     await ensureBookPricingTable(db);
 
     const requestedBookId = new URL(request.url).searchParams.get("id");
@@ -70,6 +85,7 @@ async function saveBook(request: Request, id?: string) {
   if (!db) return NextResponse.json({ error: "Cloudflare database is unavailable" }, { status: 503 });
 
   const body = await request.json();
+  await ensureOriginalBookIdColumn(db);
   await ensureBookPricingTable(db);
   const title = String(body.title ?? "").trim();
   const authorId = String(body.author_id ?? "").trim();
@@ -89,6 +105,8 @@ async function saveBook(request: Request, id?: string) {
     return NextResponse.json({ error: "Enter a valid positive price for INR, USD, EUR, CNY, and RUB." }, { status: 400 });
   }
 
+  const originalBookIdInput = String(body.original_book_id ?? "").trim();
+  const originalBookId = originalBookIdInput ? originalBookIdInput.toUpperCase() : null;
   const coverImages = Array.isArray(body.cover_images) ? body.cover_images : [];
   const pages = Number(body.pages ?? 0);
   const genre = body.genre == null ? "" : String(body.genre);
@@ -120,6 +138,7 @@ async function saveBook(request: Request, id?: string) {
     JSON.stringify(coverImages),
     body.binding == null ? null : String(body.binding),
     body.language == null ? null : String(body.language),
+    originalBookId,
     body.genre == null ? null : String(body.genre),
     body.publisher == null ? null : String(body.publisher),
     pages,
@@ -134,15 +153,15 @@ async function saveBook(request: Request, id?: string) {
 
     await db.prepare(
       `UPDATE books SET title=?,description=?,published_date=?,isbn=?,price=?,ratings=?,
-       cover_images=?,binding=?,language=?,genre=?,publisher=?,pages=?,author_id=?,author_name=?,updated_at=?
+       cover_images=?,binding=?,language=?,original_book_id=?,genre=?,publisher=?,pages=?,author_id=?,author_name=?,updated_at=?
        WHERE id=?`
     ).bind(...values, id).run();
   } else {
     await db.prepare(
       `INSERT INTO books
-       (id,title,description,published_date,isbn,price,ratings,cover_images,binding,language,genre,publisher,pages,author_id,author_name,is_deleted,created_at,updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)`
-    ).bind(savedId, ...values.slice(0, 14), now, now).run();
+       (id,title,description,published_date,isbn,price,ratings,cover_images,binding,language,original_book_id,genre,publisher,pages,author_id,author_name,is_deleted,created_at,updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?, ?,0,?,?)`
+    ).bind(savedId, ...values.slice(0, 15), now, now).run();
   }
 
   await db.prepare(
