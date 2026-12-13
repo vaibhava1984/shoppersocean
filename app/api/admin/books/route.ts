@@ -171,7 +171,7 @@ async function saveBook(request: Request, id?: string) {
       `INSERT INTO books
        (id,title,code_name,description,published_date,isbn,price,ratings,cover_images,binding,language,original_book_id,genre,publisher,pages,author_id,author_name,is_deleted,created_at,updated_at)
        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)`
-    ).bind(savedId, ...values.slice(0, 15), now, now).run();
+    ).bind(savedId, ...values.slice(0, 16), now, now).run();
   }
 
   await db.prepare(
