@@ -14,6 +14,7 @@ export interface BookType {
     cover_images: string[];
     binding: string;
     language: string;
+    original_book_id?: string | null;
     genre: string;
     publisher: string;
     pages: number;
