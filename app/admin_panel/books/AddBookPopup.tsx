@@ -63,6 +63,7 @@ export default function AddBookPopup(props: propsType) {
 
     const [formData, setFormData] = useState<Omit<BookType, 'id' | 'author_name' | 'updated_at'>>({
         title: book?.title ?? '',
+        code_name: book?.code_name ?? '',
         description: book?.description ?? '',
         published_date: toDisplayDate(book?.published_date ?? ''),
         isbn: book?.isbn ?? '',
@@ -224,6 +225,7 @@ export default function AddBookPopup(props: propsType) {
         if (isSaving || isUploading) return;
         const validationErrors: Record<string, string> = {};
         if (!formData.title.trim()) validationErrors.title = 'Book title is required';
+        if (!String(formData.original_book_id ?? '').trim()) validationErrors.original_book_id = 'Original Book ID is required';
         if (!authorName || !formData.author_id) validationErrors.author = 'Please select an author';
         if (Object.keys(validationErrors).length) {
             setErrors(validationErrors);
@@ -235,9 +237,6 @@ export default function AddBookPopup(props: propsType) {
         // if (!formData.isbn) validationErrors.isbn = 'ISBN is required';
         if (!formData.price || !Number.isFinite(Number(formData.price)) || Number(formData.price) <= 0) validationErrors.price = 'Valid INR price is required';
         if (!formData.price_usd || !Number.isFinite(Number(formData.price_usd)) || Number(formData.price_usd) <= 0) validationErrors.price_usd = 'Valid USD price is required';
-        if (!formData.price_eur || !Number.isFinite(Number(formData.price_eur)) || Number(formData.price_eur) <= 0) validationErrors.price_eur = 'Valid EUR price is required';
-        if (!formData.price_cny || !Number.isFinite(Number(formData.price_cny)) || Number(formData.price_cny) <= 0) validationErrors.price_cny = 'Valid CNY price is required';
-        if (!formData.price_rub || !Number.isFinite(Number(formData.price_rub)) || Number(formData.price_rub) <= 0) validationErrors.price_rub = 'Valid RUB price is required';
         if (!formData.pages || isNaN(Number(formData.pages))) validationErrors.pages = 'Valid flipbook pages number is required';
         if (Number(formData.pages) <= 50 && formData.genre !== 'Short Books') {
             validationErrors.pages = "Books with 50 pages or fewer must be submitted in the 'Short Books' genre.";
@@ -325,6 +324,7 @@ export default function AddBookPopup(props: propsType) {
     function resetForm() {
         setFormData({
             title: '',
+            code_name: '',
             description: '',
             published_date: '',
             isbn: '',
@@ -372,14 +372,19 @@ export default function AddBookPopup(props: propsType) {
                         {errors.title && <span className="text-red-500">{errors.title}</span>}
                     </div>
                     <div className="space-y-2">
-                        <Label htmlFor="original_book_id">Original Book ID</Label>
+                        <Label htmlFor="code_name">Short Code</Label>
+                        <Input id="code_name" name="code_name" value={formData.code_name ?? ''} onChange={(e) => setFormData({ ...formData, code_name: e.target.value })} />
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="original_book_id">Original Book ID <span className="text-red-500">*</span></Label>
                         <Input
                             id="original_book_id"
                             name="original_book_id"
                             value={formData.original_book_id ?? ''}
-                            placeholder="e.g. BOOK001"
                             onChange={(e) => setFormData({ ...formData, original_book_id: e.target.value })}
+                            required
                         />
+                        {errors.original_book_id && <span className="block text-xs text-red-600">{errors.original_book_id}</span>}
                         <p className="text-xs text-slate-500">Use the same ID for the Hindi original and all its translations. Letter case does not matter.</p>
                     </div>
                     <div className="space-y-2">
@@ -455,21 +460,7 @@ export default function AddBookPopup(props: propsType) {
                                 <Input id="price_usd" name="price_usd" type="number" min="0.01" step="0.01" inputMode="decimal" value={formData.price_usd ? String(formData.price_usd) : ''} onChange={(e) => setFormData({ ...formData, price_usd: e.target.value ? Number(e.target.value) : 0 })} className="h-10 rounded-lg bg-white" required />
                                 {errors.price_usd && <span className="block text-xs text-red-600">{errors.price_usd}</span>}
                             </div>
-                            <div className="min-w-0 space-y-1.5">
-                                <Label htmlFor="price_eur" className="text-xs font-semibold text-slate-700 sm:text-sm">EUR € <span className="text-red-500">*</span></Label>
-                                <Input id="price_eur" name="price_eur" type="number" min="0.01" step="0.01" inputMode="decimal" value={formData.price_eur ? String(formData.price_eur) : ''} onChange={(e) => setFormData({ ...formData, price_eur: e.target.value ? Number(e.target.value) : 0 })} className="h-10 rounded-lg bg-white" required />
-                                {errors.price_eur && <span className="block text-xs text-red-600">{errors.price_eur}</span>}
-                            </div>
-                            <div className="min-w-0 space-y-1.5">
-                                <Label htmlFor="price_cny" className="text-xs font-semibold text-slate-700 sm:text-sm">CNY ¥ <span className="text-red-500">*</span></Label>
-                                <Input id="price_cny" name="price_cny" type="number" min="0.01" step="0.01" inputMode="decimal" value={formData.price_cny ? String(formData.price_cny) : ''} onChange={(e) => setFormData({ ...formData, price_cny: e.target.value ? Number(e.target.value) : 0 })} className="h-10 rounded-lg bg-white" required />
-                                {errors.price_cny && <span className="block text-xs text-red-600">{errors.price_cny}</span>}
-                            </div>
-                            <div className="min-w-0 space-y-1.5">
-                                <Label htmlFor="price_rub" className="text-xs font-semibold text-slate-700 sm:text-sm">RUB ₽ <span className="text-red-500">*</span></Label>
-                                <Input id="price_rub" name="price_rub" type="number" min="0.01" step="0.01" inputMode="decimal" value={formData.price_rub ? String(formData.price_rub) : ''} onChange={(e) => setFormData({ ...formData, price_rub: e.target.value ? Number(e.target.value) : 0 })} className="h-10 rounded-lg bg-white" required />
-                                {errors.price_rub && <span className="block text-xs text-red-600">{errors.price_rub}</span>}
-                            </div>
+
                         </div>
                     </section>
                     {/* <div className="space-y-2">
