@@ -88,6 +88,7 @@ export default function Books() {
     }
 
     const displayedBooks = searchQuery.trim() ? filteredBooks : (showViewAll ? books : []);
+    const bookLanguages = books.map((book) => book.language).filter((language): language is string => Boolean(language));
 
     return (
         <TooltipProvider>
@@ -202,7 +203,7 @@ export default function Books() {
                                 <DialogHeader>
                                     <DialogTitle>Add New Book</DialogTitle>
                                 </DialogHeader>
-                                <AddBookPopup key="new-book" onSuccess={(closePopup) => {
+                                <AddBookPopup key="new-book" bookLanguages={bookLanguages} onSuccess={(closePopup) => {
                                     fetchBooks();
                                     if (closePopup) {
                                         setShowAddForm(false);
@@ -220,6 +221,7 @@ export default function Books() {
                                     <AddBookPopup
                                         key={selectedBook.id}
                                         book={selectedBook}
+                                        bookLanguages={bookLanguages}
                                         onSuccess={() => {
                                             fetchBooks();
                                             setShowEditForm(false);
