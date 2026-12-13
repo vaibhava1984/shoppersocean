@@ -75,6 +75,7 @@ export default function AddBookPopup(props: propsType) {
         cover_images: book?.cover_images ?? [],
         binding: book?.binding ?? '',
         language: book?.language ?? 'English',
+        original_book_id: book?.original_book_id ?? '',
         genre: book?.genre ?? 'Suspense and Thriller',
         publisher: book?.publisher ?? '',
         pages: book?.pages ?? 0,
@@ -336,6 +337,7 @@ export default function AddBookPopup(props: propsType) {
             cover_images: [],
             binding: '',
             language: 'English',
+            original_book_id: '',
             genre: 'Suspense and Thriller',
             publisher: '',
             pages: 0,
@@ -521,6 +523,18 @@ export default function AddBookPopup(props: propsType) {
                                 <option key={language} value={language}>{language}</option>
                             ))}
                         </select>
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="original_book_id">Original Book ID</Label>
+                        <Input
+                            id="original_book_id"
+                            name="original_book_id"
+                            value={formData.original_book_id ?? ''}
+                            onChange={(event) => setFormData({ ...formData, original_book_id: event.target.value })}
+                            placeholder="e.g. BOOK001"
+                            autoCapitalize="characters"
+                        />
+                        <p className="text-xs text-slate-500">Use the same ID for the original book and all its translations. Letter case does not matter.</p>
                     </div>
                     {/* <div className="space-y-2">
                         <Label htmlFor="publisher">Publisher</Label>
