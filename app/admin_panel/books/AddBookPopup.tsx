@@ -75,6 +75,7 @@ export default function AddBookPopup(props: propsType) {
         cover_images: book?.cover_images ?? [],
         binding: book?.binding ?? '',
         language: book?.language ?? 'English',
+        original_book_id: book?.original_book_id ?? '',
         genre: book?.genre ?? 'Suspense and Thriller',
         publisher: book?.publisher ?? '',
         pages: book?.pages ?? 0,
@@ -336,6 +337,7 @@ export default function AddBookPopup(props: propsType) {
             cover_images: [],
             binding: '',
             language: 'English',
+            original_book_id: '',
             genre: 'Suspense and Thriller',
             publisher: '',
             pages: 0,
@@ -368,6 +370,17 @@ export default function AddBookPopup(props: propsType) {
                             required
                         />
                         {errors.title && <span className="text-red-500">{errors.title}</span>}
+                    </div>
+                    <div className="space-y-2">
+                        <Label htmlFor="original_book_id">Original Book ID</Label>
+                        <Input
+                            id="original_book_id"
+                            name="original_book_id"
+                            value={formData.original_book_id ?? ''}
+                            placeholder="e.g. BOOK001"
+                            onChange={(e) => setFormData({ ...formData, original_book_id: e.target.value })}
+                        />
+                        <p className="text-xs text-slate-500">Use the same ID for the Hindi original and all its translations. Letter case does not matter.</p>
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="author">Author <span className="text-red-500">*</span></Label>
