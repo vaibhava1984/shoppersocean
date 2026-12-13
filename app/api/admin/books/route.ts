@@ -8,6 +8,19 @@ async function ensureBookCodeNameColumn(db: any) {
   try { await db.prepare("ALTER TABLE books ADD COLUMN code_name TEXT").run(); } catch { /* column already exists */ }
 }
 
+async function ensureOriginalBookIdColumn(db: any) {
+  const readColumns = async () => {
+    const { results = [] } = await db.prepare("PRAGMA table_info(books)").all<any>();
+    return results.some((column: any) => column.name === "original_book_id");
+  };
+  if (await readColumns()) return;
+  try {
+    await db.prepare("ALTER TABLE books ADD COLUMN original_book_id TEXT").run();
+  } catch (error) {
+    if (!(await readColumns())) throw error;
+  }
+}
+
 function parseBook(row: any) {
   let coverImages: string[] = [];
   try {
@@ -28,7 +41,7 @@ function parseBook(row: any) {
 
 const BOOK_SELECT = `SELECT
   b.id,b.title,b.code_name,b.description,b.published_date,b.isbn,b.price,b.ratings,b.cover_images,
-  b.binding,b.language,b.genre,b.publisher,b.pages,b.author_id,b.author_name,b.updated_at,
+  b.binding,b.language,b.original_book_id,b.genre,b.publisher,b.pages,b.author_id,b.author_name,b.updated_at,
   bp.price_inr AS price_inr,bp.price_usd AS price_usd,
   a.id AS joined_author_id,a.name AS joined_author_name
   FROM books b
@@ -43,6 +56,7 @@ export async function GET(request: Request) {
     if (!db) return NextResponse.json({ error: "Cloudflare database is unavailable" }, { status: 503 });
     await ensureBookPricingTable(db);
     await ensureBookCodeNameColumn(db);
+    await ensureOriginalBookIdColumn(db);
 
     const requestedBookId = new URL(request.url).searchParams.get("id");
     if (requestedBookId) {
@@ -78,8 +92,11 @@ async function saveBook(request: Request, id?: string) {
   const body = await request.json();
   await ensureBookPricingTable(db);
   await ensureBookCodeNameColumn(db);
+  await ensureOriginalBookIdColumn(db);
   const title = String(body.title ?? "").trim();
   const codeName = String(body.code_name ?? "").trim();
+  const originalBookIdInput = String(body.original_book_id ?? "").trim();
+  const originalBookId = originalBookIdInput ? originalBookIdInput.toUpperCase() : null;
   const requestedLanguage = String(body.language ?? "English").trim();
   if (!SUPPORTED_BOOK_LANGUAGES.some((language) => language.toLowerCase() === requestedLanguage.toLowerCase())) {
     return NextResponse.json({ error: "This book language is no longer supported." }, { status: 400 });
@@ -131,6 +148,7 @@ async function saveBook(request: Request, id?: string) {
     JSON.stringify(coverImages),
     body.binding == null ? null : String(body.binding),
     body.language == null ? null : String(body.language),
+    originalBookId,
     body.genre == null ? null : String(body.genre),
     body.publisher == null ? null : String(body.publisher),
     pages,
@@ -145,14 +163,14 @@ async function saveBook(request: Request, id?: string) {
 
     await db.prepare(
       `UPDATE books SET title=?,code_name=?,description=?,published_date=?,isbn=?,price=?,ratings=?,
-       cover_images=?,binding=?,language=?,genre=?,publisher=?,pages=?,author_id=?,author_name=?,updated_at=?
+       cover_images=?,binding=?,language=?,original_book_id=?,genre=?,publisher=?,pages=?,author_id=?,author_name=?,updated_at=?
        WHERE id=?`
     ).bind(...values, id).run();
   } else {
     await db.prepare(
       `INSERT INTO books
-       (id,title,code_name,description,published_date,isbn,price,ratings,cover_images,binding,language,genre,publisher,pages,author_id,author_name,is_deleted,created_at,updated_at)
-       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)`
+       (id,title,code_name,description,published_date,isbn,price,ratings,cover_images,binding,language,original_book_id,genre,publisher,pages,author_id,author_name,is_deleted,created_at,updated_at)
+       VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,0,?,?)`
     ).bind(savedId, ...values.slice(0, 15), now, now).run();
   }
 
