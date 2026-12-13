@@ -382,22 +382,31 @@ export default function AddBookPopup(props: propsType) {
                         />
                         <p className="text-xs text-slate-500">Use the same ID for the Hindi original and all its translations. Letter case does not matter.</p>
                     </div>
-
-
                     <div className="space-y-2">
-                        <Label htmlFor="language">Language</Label>
-                        <select
-                            id="language"
-                            name="language"
-                            value={formData.language}
-                            onChange={(event) => setFormData({ ...formData, language: event.target.value })}
-                            className="flex h-10 w-full items-center justify-between rounded-md border border-input bg-background px-3 py-2 text-sm ring-offset-background focus:outline-none focus:ring-2 focus:ring-ring focus:ring-offset-2"
+                        <Label htmlFor="author">Author <span className="text-red-500">*</span></Label>
+                        <Select
+                            name="author"
+                            value={formData.author_id}
+                            onValueChange={(value) => {
+                                setFormData({ ...formData, author_id: value });
+                                const selectedAuthor = authors.find(author => author.author_id === value);
+                                setAuthorName(selectedAuthor ? selectedAuthor.name : ''); // Set author name
+                            }}
                         >
-                            {languageOptions.map((language) => (
-                                <option key={language} value={language}>{language}</option>
-                            ))}
-                        </select>
+                            <SelectTrigger>
+                                <SelectValue placeholder="Select Author" />
+                            </SelectTrigger>
+                            <SelectContent>
+                                {sortedAuthors.map((author) => (
+                                    <SelectItem key={author.author_id} value={author.author_id}>
+                                        {author.name}
+                                    </SelectItem>
+                                ))}
+                            </SelectContent>
+                        </Select>
+                        {errors.author && <span className="text-red-500">{errors.author}</span>}
                     </div>
+
                     <div className="space-y-2">
                         <Label htmlFor="description">Description</Label>
                         <Textarea
@@ -525,30 +534,6 @@ export default function AddBookPopup(props: propsType) {
                                 <option key={language} value={language}>{language}</option>
                             ))}
                         </select>
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="author">Author <span className="text-red-500">*</span></Label>
-                        <Select
-                            name="author"
-                            value={formData.author_id}
-                            onValueChange={(value) => {
-                                setFormData({ ...formData, author_id: value });
-                                const selectedAuthor = authors.find(author => author.author_id === value);
-                                setAuthorName(selectedAuthor ? selectedAuthor.name : ''); // Set author name
-                            }}
-                        >
-                            <SelectTrigger>
-                                <SelectValue placeholder="Select Author" />
-                            </SelectTrigger>
-                            <SelectContent>
-                                {sortedAuthors.map((author) => (
-                                    <SelectItem key={author.author_id} value={author.author_id}>
-                                        {author.name}
-                                    </SelectItem>
-                                ))}
-                            </SelectContent>
-                        </Select>
-                        {errors.author && <span className="text-red-500">{errors.author}</span>}
                     </div>
                     {/* <div className="space-y-2">
                         <Label htmlFor="publisher">Publisher</Label>
