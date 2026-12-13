@@ -447,9 +447,9 @@ export default function AddBookPopup(props: propsType) {
                     <section className="col-span-full rounded-2xl border border-blue-100 bg-gradient-to-br from-blue-50/70 to-white p-4 shadow-sm sm:p-5">
                         <div className="mb-4">
                             <h2 className="text-base font-bold text-slate-900 sm:text-lg">Book prices by currency</h2>
-                            <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">Enter the exact price for this book in all five currencies. These amounts are saved separately and are not automatically converted.</p>
+                            <p className="mt-1 text-xs leading-relaxed text-slate-600 sm:text-sm">Enter the exact price for this book in Indian rupees and US dollars.</p>
                         </div>
-                        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+                        <div className="grid grid-cols-2 gap-3 sm:gap-4">
                             <div className="min-w-0 space-y-1.5">
                                 <Label htmlFor="price" className="text-xs font-semibold text-slate-700 sm:text-sm">INR ₹ <span className="text-red-500">*</span></Label>
                                 <Input id="price" name="price" type="number" min="0.01" step="0.01" inputMode="decimal" value={formData.price !== 0 ? String(formData.price) : ''} onChange={(e) => { const value = e.target.value; const parsed = value ? Number(value) : 0; setFormData({ ...formData, price: Number.isFinite(parsed) ? parsed : 0 }); }} className="h-10 rounded-lg bg-white" required />
