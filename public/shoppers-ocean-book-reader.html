@@ -11,7 +11,7 @@ html,body{width:100%;height:100%;margin:0;overflow:hidden;background:#eaf1fb;col
 body{height:100vh;height:100dvh}
 button,input{font:inherit}
 #app{height:100%;display:flex;flex-direction:column;overflow:hidden;background:linear-gradient(180deg,#eaf1fb 0%,#dbe7fa 100%)}
-#top{height:50px;min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 14px;background:#1d4ed8;color:#fff;box-shadow:0 2px 8px rgba(15,23,42,.14);z-index:2}
+#top{height:46px;min-height:46px;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 10px;background:#1d4ed8;color:#fff;border-bottom:3px solid #1e3a8a;z-index:2}
 #title{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px;font-weight:700}
 #close{border:1px solid rgba(255,255,255,.38);border-radius:8px;background:rgba(255,255,255,.1);color:#fff;padding:7px 12px;font-size:12px;font-weight:700;white-space:nowrap;cursor:pointer}
 #close:hover{background:rgba(255,255,255,.2)}
@@ -20,12 +20,17 @@ button,input{font:inherit}
 #flip{margin:0 auto}
 .page{display:flex;align-items:center;justify-content:center;overflow:hidden;background:#fff;box-shadow:0 4px 16px rgba(15,23,42,.12)}
 .page canvas{display:block;width:100%;height:100%;object-fit:contain;background:#fff}
-#bottom{flex:0 0 auto;min-height:88px;padding:8px 14px 10px;background:#1d4ed8;color:#fff;box-shadow:0 -2px 8px rgba(15,23,42,.12);z-index:2}
-#controls{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.nav{min-width:88px;border:1px solid rgba(255,255,255,.3);border-radius:8px;background:rgba(255,255,255,.12);color:#fff;padding:7px 12px;font-size:12px;font-weight:700;cursor:pointer}
-.nav:disabled{opacity:.35;cursor:not-allowed}
-#pnum{font-size:12px;font-weight:700;white-space:nowrap}
-#slider{width:100%;height:22px;margin:5px 0 0;accent-color:#fff;cursor:pointer}
+#bottom{flex:0 0 auto;height:100px;min-height:100px;padding:6px 10px 8px;background:#1d4ed8;color:#fff;border-top:3px solid #1e3a8a;z-index:2;display:flex;flex-direction:column;gap:6px}
+#controls{display:flex;align-items:center;gap:8px;height:32px}
+#slider{flex:1;min-width:50px;height:28px;margin:0;-webkit-appearance:none;appearance:none;background:transparent;accent-color:#fff;cursor:pointer}
+#slider::-webkit-slider-runnable-track{height:8px;border-radius:999px;background:rgba(255,255,255,.4)}
+#slider::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;border-radius:50%;background:#fff;margin-top:-8px;box-shadow:0 0 0 4px rgba(255,255,255,.25)}
+#slider::-moz-range-track{height:8px;border-radius:999px;background:rgba(255,255,255,.4)}
+#slider::-moz-range-thumb{width:24px;height:24px;border:0;border-radius:50%;background:#fff}
+#pnum{font-size:15px;font-weight:800;white-space:nowrap;font-variant-numeric:tabular-nums}
+.nav{flex:1;min-width:0;height:44px;border:2px solid rgba(255,255,255,.55);border-radius:999px;background:rgba(255,255,255,.16);color:#fff;padding:0 6px;font-size:16px;font-weight:800;cursor:pointer;white-space:nowrap}
+.nav:disabled{opacity:.4;cursor:not-allowed}
+#navrow{display:flex;gap:8px;height:44px}
 #loader,#error{position:absolute;inset:50px 0 88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;background:rgba(234,241,251,.94);z-index:5;text-align:center;padding:24px}
 #error{display:none;color:#7f1d1d}
 #errmsg{max-width:440px;font-size:14px;line-height:1.5}
@@ -35,7 +40,7 @@ button,input{font:inherit}
 #fill{height:100%;width:0;background:#1d4ed8;transition:width .15s}
 #error button{border:0;border-radius:8px;background:#1d4ed8;color:white;padding:8px 14px;font-weight:700;cursor:pointer}
 @keyframes spin{to{transform:rotate(360deg)}}
-@media(max-width:480px){#top{padding:0 10px}#title{font-size:12px}#close{padding:7px 9px}#stage{padding:6px 2px}#bottom{padding:7px 10px 9px}.nav{min-width:78px;padding:7px 9px}}
+@media(max-width:480px){#top{padding:0 10px}#title{font-size:12px}#close{padding:7px 9px}#stage{padding:4px 2px}#bottom{height:96px;min-height:96px;padding:5px 8px 7px}.nav{height:42px;font-size:14px}#pnum{font-size:13px}}
 </style>
 </head>
 <body>
@@ -43,8 +48,8 @@ button,input{font:inherit}
   <header id="top"><div id="title">Shoppers Ocean</div><button id="close" type="button" aria-label="Close reader">Close</button></header>
   <main id="stage"><div id="frame"><div id="flip"></div></div></main>
   <footer id="bottom">
-    <div id="controls"><button class="nav" id="prev" type="button" disabled>Previous</button><span id="pnum">0 / 0</span><button class="nav" id="next" type="button" disabled>Next page</button></div>
-    <input id="slider" type="range" min="1" max="1" value="1" aria-label="Choose page" disabled>
+    <div id="controls"><input id="slider" type="range" min="1" max="1" value="1" aria-label="Choose page" disabled><span id="pnum">0 / 0</span></div>
+    <div id="navrow"><button class="nav" id="prev" type="button" disabled>Previous</button><button class="nav" id="next" type="button" disabled>Next page</button></div>
   </footer>
   <div id="loader"><div class="spin"></div><p id="status">Opening your book…</p><div id="track"><div id="fill"></div></div></div>
   <div id="error"><p id="errmsg"></p><button id="retry" type="button">Try again</button></div>
