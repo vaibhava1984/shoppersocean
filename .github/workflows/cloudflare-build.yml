@@ -39,3 +39,9 @@ jobs:
         run: node scripts/prepare-worker-deploy.mjs
       - name: Validate custom Worker and Wrangler configuration
         run: bunx wrangler deploy --config .open-next/wrangler.json --dry-run
+      - name: Deploy isolated live preview Worker
+        if: success()
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: bunx wrangler deploy --config .open-next/wrangler.json --name shoppersocean-flipbook-final-preview --workers-dev
