@@ -125,7 +125,13 @@ export default function BookFlipbook({ bookId, title, onShareBook }: Props) {
     return () => window.removeEventListener('message', onReaderMessage);
   }, [closeReader]);
 
+  const openReaderRef = useRef(openReader);
+  useEffect(() => {
+    openReaderRef.current = openReader;
+  }, [openReader]);
+
   // Preserve the existing desktop book-card behavior for ?read=1.
+  // Run only on mount/book change so closing the reader does not reopen it.
   useEffect(() => {
     if (typeof window === 'undefined') return;
     const isDesktop = window.matchMedia('(min-width: 768px)').matches;
@@ -136,10 +142,10 @@ export default function BookFlipbook({ bookId, title, onShareBook }: Props) {
     const isDetailReadRequest = currentRouteBookId === String(bookId)
       && new URLSearchParams(window.location.search).get('read') === '1';
 
-    if (isDesktop && isDetailReadRequest && !opened && !loading) {
-      void openReader();
+    if (isDesktop && isDetailReadRequest) {
+      void openReaderRef.current();
     }
-  }, [bookId, opened, loading, openReader]);
+  }, [bookId]);
 
   const handleShareBook = () => {
     if (onShareBook) {
@@ -240,7 +246,10 @@ export default function BookFlipbook({ bookId, title, onShareBook }: Props) {
         className="block h-full w-full border-0"
         allow="fullscreen"
         allowFullScreen
-        onError={() => setError('The flipbook reader could not be loaded. Please try again.')}
+        onError={() => {
+          setReaderUrl('');
+          setError('The flipbook reader could not be loaded. Please try again.');
+        }}
       />
     </div>
   );
