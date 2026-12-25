@@ -59,7 +59,7 @@ var pdfUrl=params.get('pdfUrl')||'';
 var embedded=params.get('embed')==='1';
 var el=function(id){return document.getElementById(id);};
 var stage=el('stage'),frame=el('frame'),flipEl=el('flip');
-var pdf=null,pageFlip=null,total=0,current=0,ratio=1.55,rendered=new Map(),rendering=new Map(),pageNodes=[];
+var pdf=null,pageFlip=null,total=0,current=0,ratio=1.55,rendered=new Map(),rendering=new Map(),pageNodes=[],buildGeneration=0;
 var resizeTimer=null,idleTimer=null,lastActivity=Date.now(),audioContext=null;
 var PAGE_FLIP_SRC='https://cdn.jsdelivr.net/npm/page-flip@2.0.7/dist/js/page-flip.browser.js';
 var PDFJS_SRC='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';
@@ -135,6 +135,7 @@ function pageCanvas(index){
 async function renderPage(index){
   if(index<0||index>=total||rendered.has(index))return;
   if(rendering.has(index))return rendering.get(index);
+  var generation=buildGeneration;
   var task=(async function(){
     var page=await pdf.getPage(index+1);
     var size=fitSize();
@@ -151,27 +152,27 @@ async function renderPage(index){
     if(!context)throw new Error('Unable to prepare a book page.');
     context.fillStyle='#fff';context.fillRect(0,0,canvas.width,canvas.height);
     await page.render({canvasContext:context,viewport:viewport}).promise;
-    rendered.set(index,true);
+    if(generation===buildGeneration)rendered.set(index,true);
     page.cleanup&&page.cleanup();
   })();
   rendering.set(index,task);
-  try{await task;}finally{rendering.delete(index);}
+  try{await task;}finally{if(rendering.get(index)===task)rendering.delete(index);}
 }
 async function renderNeighborhood(center){
   var jobs=[];
   for(var i=Math.max(0,center-2);i<=Math.min(total-1,center+3);i++)jobs.push(renderPage(i).catch(function(){}));
   await Promise.all(jobs);
-  for(var j=0;j<pageNodes.length;j++){
-    if(Math.abs(j-center)>4&&rendered.has(j)){
+  Array.from(rendered.keys()).forEach(function(j){
+    if(Math.abs(j-center)>4){
       var canvas=pageCanvas(j);
       if(canvas){canvas.width=0;canvas.height=0;}
       rendered.delete(j);
     }
-  }
+  });
 }
 function buildFlipbook(startPage){
   if(pageFlip){try{pageFlip.destroy();}catch(e){}pageFlip=null;}
-  rendered.clear();rendering.clear();pageNodes=[];
+  buildGeneration++;rendered.clear();rendering.clear();pageNodes=[];
   var size=fitSize();
   frame.style.width=size.frameWidth+'px';frame.style.height=size.height+'px';
   flipEl.style.width=size.frameWidth+'px';flipEl.style.height=size.height+'px';flipEl.innerHTML='';
@@ -224,6 +225,9 @@ function activity(){
 }
 async function openPdf(){
   hideError();
+  if(pageFlip){try{pageFlip.destroy();}catch(e){}pageFlip=null;}
+  if(pdf&&pdf.destroy){try{await pdf.destroy();}catch(e){}}
+  pdf=null;total=0;current=0;
   el('loader').style.display='flex';
   progress(.04,'Opening your book…');
   if(!bookId)throw new Error('Book ID is missing.');
