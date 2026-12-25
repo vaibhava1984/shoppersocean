@@ -118,9 +118,13 @@ function syncControls(){
 function fitSize(){
   var availableWidth=Math.max(180,stage.clientWidth-12);
   var availableHeight=Math.max(180,stage.clientHeight-12);
-  var width=Math.min(availableWidth,availableHeight/ratio);
+  var spread=stage.clientWidth>stage.clientHeight*1.15;
+  var pageWidth=spread?availableWidth/2:availableWidth;
+  var width=Math.min(pageWidth,availableHeight/ratio);
   var height=width*ratio;
-  return {width:Math.max(160,Math.floor(width)),height:Math.max(180,Math.floor(height))};
+  width=Math.max(160,Math.floor(width));
+  height=Math.max(180,Math.floor(height));
+  return {width:width,height:height,frameWidth:spread?width*2:width};
 }
 function pageCanvas(index){
   var node=pageNodes[index];
@@ -169,8 +173,8 @@ function buildFlipbook(startPage){
   if(pageFlip){try{pageFlip.destroy();}catch(e){}pageFlip=null;}
   rendered.clear();rendering.clear();pageNodes=[];
   var size=fitSize();
-  frame.style.width=size.width+'px';frame.style.height=size.height+'px';
-  flipEl.style.width=size.width+'px';flipEl.style.height=size.height+'px';flipEl.innerHTML='';
+  frame.style.width=size.frameWidth+'px';frame.style.height=size.height+'px';
+  flipEl.style.width=size.frameWidth+'px';flipEl.style.height=size.height+'px';flipEl.innerHTML='';
   var fragment=document.createDocumentFragment();
   for(var i=0;i<total;i++){
     var page=document.createElement('div');page.className='page';page.setAttribute('data-page-index',String(i));
@@ -196,12 +200,12 @@ function buildFlipbook(startPage){
 }
 function goNext(){
   if(!pageFlip||current>=total-1)return;
-  renderPage(Math.min(total-1,current+3));
+  renderPage(Math.min(total-1,current+3)).catch(function(){});
   try{pageFlip.flipNext();}catch(e){pageFlip.turnToPage(current+1);}
 }
 function goPrevious(){
   if(!pageFlip||current<=0)return;
-  renderPage(Math.max(0,current-2));
+  renderPage(Math.max(0,current-2)).catch(function(){});
   try{pageFlip.flipPrev();}catch(e){pageFlip.turnToPage(current-1);}
 }
 function closeReader(){
@@ -234,7 +238,7 @@ async function openPdf(){
   progress(.12,'Loading book details…');
   var loadingTask=window.pdfjsLib.getDocument({
     url:parsedUrl.pathname+parsedUrl.search,withCredentials:true,
-    disableAutoFetch:true,disableStream:false,rangeChunkSize:65536
+    disableAutoFetch:true,disableStream:true,rangeChunkSize:65536
   });
   loadingTask.onProgress=function(event){
     if(event.total)progress(.12+.35*(event.loaded/event.total),'Loading book…');
