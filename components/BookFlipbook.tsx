@@ -1,7 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
 import { Loader2, Share2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
@@ -29,19 +28,8 @@ export default function BookFlipbook({ bookId, title, onShareBook }: Props) {
   const openReader = useCallback(async () => {
     if (loading) return;
 
-    // Preserve the existing desktop flow: open the book details page first,
-    // then automatically launch the reader there.
-    const isDesktop = window.matchMedia('(min-width: 768px)').matches;
-    const pathParts = window.location.pathname.split('/').filter(Boolean);
-    const currentRouteBookId = pathParts[0] === 'book'
-      ? decodeURIComponent(pathParts[1] || '')
-      : '';
-    const isBookDetailPage = currentRouteBookId === String(bookId);
-
-    if (isDesktop && !isBookDetailPage) {
-      window.location.href = `/book/${encodeURIComponent(bookId)}?read=1`;
-      return;
-    }
+    // Open the reader in place, inside this book's existing page/card.
+    // Do not navigate, open a separate tab, or take over the whole website.
 
     try {
       localStorage.setItem('shoppers-ocean-active-flipbook', String(bookId));
@@ -222,22 +210,11 @@ export default function BookFlipbook({ bookId, title, onShareBook }: Props) {
     );
   }
 
-  const isBookDetailPage = typeof window !== 'undefined'
-    && window.location.pathname.startsWith('/book/');
-  const portalToBody = typeof window !== 'undefined'
-    && !isBookDetailPage
-    && window.matchMedia('(min-width: 768px)').matches
-    && window.screen.width >= 768;
-
   const readerMarkup = (
     <div
       data-flipbook-reader="true"
-      className={portalToBody
-        ? 'fixed inset-0 z-[100] flex items-center justify-center overflow-hidden bg-slate-950'
-        : 'relative z-10 w-full overflow-hidden rounded-xl bg-slate-950'}
-      style={portalToBody
-        ? { width: '100vw', height: '100dvh' }
-        : { width: '100%', height: 'min(82dvh, 900px)', minHeight: '480px' }}
+      className="relative z-10 w-full overflow-hidden rounded-xl bg-slate-950"
+      style={{ width: '100%', height: 'min(82dvh, 900px)', minHeight: '480px' }}
     >
       <iframe
         ref={iframeRef}
@@ -254,7 +231,6 @@ export default function BookFlipbook({ bookId, title, onShareBook }: Props) {
     </div>
   );
 
-  // Desktop readers escape book-card grids; the book-detail page and mobile
-  // layouts retain their existing inline placement.
-  return portalToBody ? createPortal(readerMarkup, document.body) : readerMarkup;
+  // Keep the flipbook embedded at this book's position on the current webpage.
+  return readerMarkup;
 }
