@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - cloudflare-safe-migration-final
+      - flipbook-reader-integration
   workflow_dispatch:
 
 permissions:
