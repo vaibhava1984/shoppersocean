@@ -6,6 +6,9 @@ on:
       - cloudflare-safe-migration-final
       - flipbook-reader-integration
       - flipbook-final-preview-design
+  pull_request:
+    branches:
+      - cloudflare-safe-migration-final
   workflow_dispatch:
 
 permissions:
