@@ -467,7 +467,11 @@ export default function BookFlipbook({ bookId, title, onShareBook }: Props) {
         <div className="relative flex h-max w-max min-w-full shrink-0 items-start justify-center" style={{ perspective: '1800px' }}>
           <div className="relative flex h-max w-max min-w-full shrink-0 items-center justify-center overflow-visible rounded bg-white shadow-2xl" style={{ ...flipStyle, zIndex: 2 }}>
             <canvas ref={canvasRef} className="block rounded select-none" style={{ touchAction: "pan-y pinch-zoom" }} draggable={false} />
-            {turning && <div className="pointer-events-none absolute inset-y-0 right-0 w-[18%] rounded-l-[45%] bg-gradient-to-l from-black/10 via-white/10 to-transparent" style={{ opacity: 0.65 }} />}
+            {(turning || (isDragging && Math.abs(dragOffset) > 8)) && <>
+              <div className="pointer-events-none absolute inset-y-0 z-20 w-[34%]" style={{ [dragOffset < 0 || turnDirection === 'next' ? 'right' : 'left']: 0, background: dragOffset < 0 || turnDirection === 'next' ? 'linear-gradient(270deg, rgba(15,23,42,.42) 0%, rgba(15,23,42,.18) 18%, rgba(255,255,255,.62) 42%, rgba(255,255,255,.08) 72%, transparent 100%)' : 'linear-gradient(90deg, rgba(15,23,42,.42) 0%, rgba(15,23,42,.18) 18%, rgba(255,255,255,.62) 42%, rgba(255,255,255,.08) 72%, transparent 100%)', opacity: turning ? 1 : Math.min(.95, Math.abs(dragProgress) * 1.35), filter: 'blur(.35px)' }} />
+              <div className="pointer-events-none absolute inset-y-0 z-10 w-[5%]" style={{ [dragOffset < 0 || turnDirection === 'next' ? 'right' : 'left']: 0, background: 'linear-gradient(90deg, rgba(15,23,42,.18), rgba(255,255,255,.72), rgba(15,23,42,.12))', opacity: turning ? .85 : Math.min(.9, Math.abs(dragProgress) * 1.2) }} />
+              <div className="pointer-events-none absolute bottom-0 top-0 z-10 w-[22%]" style={{ [dragOffset < 0 || turnDirection === 'next' ? 'right' : 'left']: 0, background: 'radial-gradient(ellipse at center, rgba(15,23,42,.22), transparent 72%)', opacity: turning ? .8 : Math.abs(dragProgress) }} />
+            </>}
             {rendering && <div className="absolute inset-0 flex items-center justify-center bg-white/70 text-slate-700"><Loader2 className="animate-spin" /></div>}
             
             
