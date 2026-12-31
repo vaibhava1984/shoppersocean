@@ -189,7 +189,7 @@ export default function BookReviewSection({ bookId, userId, isAdmin = false }: {
         {ratingLoading && <p className="mt-2 text-xs text-slate-400">Loading ratings...</p>}
       </div>
       {pendingRating > 0 && <div className="fixed inset-0 z-[10000] flex items-center justify-center bg-slate-950/45 p-4 backdrop-blur-[2px]" role="presentation" onClick={() => !ratingBusy && setPendingRating(0)}>
-        <div role="dialog" aria-modal="true" aria-labelledby="rating-confirm-title" className="w-full max-w-sm rounded-2xl border border-fuchsia-100 bg-white p-6 text-center shadow-2xl" onClick={event => event.stopPropagation()}>
+        <div role="dialog" aria-modal="true" aria-labelledby="rating-confirm-title" className="relative w-full max-w-sm rounded-2xl border border-fuchsia-100 bg-white p-6 text-center shadow-2xl" onClick={event => event.stopPropagation()}>
           <div className="mx-auto mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-amber-100 to-fuchsia-100 text-fuchsia-600"><Sparkles size={24}/></div>
           <h3 id="rating-confirm-title" className="text-xl font-extrabold text-violet-950">Submit your rating?</h3>
           <p className="mt-1 text-sm text-slate-500">You selected {pendingRating} out of 5 stars.</p>
