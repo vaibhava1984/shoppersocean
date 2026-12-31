@@ -51,12 +51,10 @@ export default function BookCard({ book, loggedinUserId, categoryDescription = f
         window.location.assign(`/book/${encodeURIComponent(bookId)}?read=1`)
     }
 
-    const descriptionClassName = categoryDescription
-        ? "mt-2 text-lg leading-relaxed"
-        : "mt-2 text-base leading-relaxed"
-    const readMoreClassName = categoryDescription
-        ? "text-blue-500 hover:underline ml-1 text-lg"
-        : "text-blue-500 hover:underline ml-1 text-base"
+    const descriptionStyle = {
+        fontSize: categoryDescription ? "18px" : "16px",
+        lineHeight: 1.625,
+    }
 
     return (
         <>
@@ -122,14 +120,14 @@ export default function BookCard({ book, loggedinUserId, categoryDescription = f
                                 <h3 className="text-sm sm:text-xl font-semibold mb-2 text-slate-800 leading-snug">
                                     <Link href={`/book/${book.id}`} onClick={(event) => handleBookLinkClick(event, book.id)}>{book.title}</Link>
                                 </h3>
-                                <div className={descriptionClassName}>
+                                <div className="mt-2" style={descriptionStyle}>
                                     {book.description.length > 100 ? (
                                         <>
                                             {book.description.slice(0, 100)}...
                                             <Link
                                                 href={`/book/${book.id}`}
                                                 onClick={(event) => handleBookLinkClick(event, book.id)}
-                                                className={readMoreClassName}
+                                                className="text-blue-500 hover:underline ml-1"
                                             >
                                                 Read More
                                             </Link>
