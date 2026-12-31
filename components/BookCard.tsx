@@ -114,14 +114,14 @@ export default function BookCard({ book, loggedinUserId }: {
                                 <h3 className="text-sm sm:text-xl font-semibold mb-2 text-slate-800 leading-snug">
                                     <Link href={`/book/${book.id}`} onClick={(event) => handleBookLinkClick(event, book.id)}>{book.title}</Link>
                                 </h3>
-                                <div className="mt-2 text-xs sm:text-base">
+                                <div className="mt-2 text-base leading-relaxed">
                                     {book.description.length > 100 ? (
                                         <>
                                             {book.description.slice(0, 100)}...
                                             <Link
                                                 href={`/book/${book.id}`}
                                                 onClick={(event) => handleBookLinkClick(event, book.id)}
-                                                className="text-blue-500 hover:underline ml-1 text-xs sm:text-base"
+                                                className="text-blue-500 hover:underline ml-1 text-base"
                                             >
                                                 Read More
                                             </Link>
