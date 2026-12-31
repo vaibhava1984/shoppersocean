@@ -52,8 +52,8 @@ export default function AdminNotificationBell() {
       try {
         const details = typeof item.details === "string" ? JSON.parse(item.details) : item.details || {};
         if (details.bookId) {
-          const target = details.commentId || details.reviewId;
-          window.location.href = `/book/${encodeURIComponent(details.bookId)}#${target ? "comment-" + encodeURIComponent(target) : "book-comments"}`;
+          const target = details.activity === "rating" ? "book-rating" : (details.commentId || details.reviewId ? "comment-" + encodeURIComponent(details.commentId || details.reviewId) : "book-comments");
+          window.location.href = `/book/${encodeURIComponent(details.bookId)}#${target}`;
           return;
         }
       } catch { /* use comments section fallback */ }
