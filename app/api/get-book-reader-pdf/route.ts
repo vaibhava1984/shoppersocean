@@ -6,14 +6,7 @@ import { getB2NativeRequest } from "@/utils/cloudflare/b2";
 export const dynamic = "force-dynamic";
 export const revalidate = 0;
 
-const readerCache = new Map<string, { expires: number; file: Record<string, any> }>();
-
-function cacheKey(request: Request, bookId: string) {
-  const cookie = request.headers.get("cookie") || "";
-  return bookId + "::" + cookie;
-}
-
-async function resolveBookFile(request: Request, bookId: string) {
+async function resolveBookFile(bookId: string) {
   const db = getD1();
   if (!db) throw new Error("Cloudflare D1 is not available");
 
@@ -41,11 +34,8 @@ async function resolveBookFile(request: Request, bookId: string) {
     }
   }
 
-  const key = cacheKey(request, bookId);
-  const cached = readerCache.get(key);
-  if (cached && cached.expires > Date.now()) return { file: cached.file };
-  if (cached) readerCache.delete(key);
-
+  // Resolve the current PDF from D1 on every request. A Worker-isolate cache
+  // can outlive a replacement upload and keep serving the previous B2 object.
   const file = await db
     .prepare("SELECT storage_key,file_name,mime_type FROM private_book_files WHERE book_id=? ORDER BY created_at DESC LIMIT 20")
     .bind(bookId)
@@ -60,7 +50,6 @@ async function resolveBookFile(request: Request, bookId: string) {
     return { error: NextResponse.json({ error: "No book file is available" }, { status: 404 }) };
   }
 
-  readerCache.set(key, { expires: Date.now() + 5 * 60 * 1000, file: pdf });
   return { file: pdf };
 }
 
@@ -69,7 +58,7 @@ export async function GET(request: Request) {
     const bookId = new URL(request.url).searchParams.get("bookId") || "";
     if (!bookId) return NextResponse.json({ error: "Book ID is required" }, { status: 400 });
 
-    const resolved = await resolveBookFile(request, bookId);
+    const resolved = await resolveBookFile(bookId);
     if ("error" in resolved) return resolved.error;
 
     const native = await getB2NativeRequest("GET", String(resolved.file.storage_key));
@@ -108,7 +97,7 @@ export async function HEAD(request: Request) {
   if (!bookId) return new Response(null, { status: 400 });
 
   try {
-    const resolved = await resolveBookFile(request, bookId);
+    const resolved = await resolveBookFile(bookId);
     if ("error" in resolved) return resolved.error;
 
     const native = await getB2NativeRequest("HEAD", String(resolved.file.storage_key));
