@@ -6,9 +6,10 @@ import { useEffect, useRef, useState } from "react"
 import { OptimizedImage } from "@/components/OptimizedImage"
 import LazyPaymentButton from "@/components/LazyPaymentButton"
 
-export default function BookCard({ book, loggedinUserId }: {
+export default function BookCard({ book, loggedinUserId, categoryDescription = false }: {
     book: any,
-    loggedinUserId?: string
+    loggedinUserId?: string,
+    categoryDescription?: boolean
 }) {
     const cardRef = useRef<HTMLDivElement>(null)
     const [isInView, setIsInView] = useState(false)
@@ -49,6 +50,13 @@ export default function BookCard({ book, loggedinUserId }: {
         event.preventDefault()
         window.location.assign(`/book/${encodeURIComponent(bookId)}?read=1`)
     }
+
+    const descriptionClassName = categoryDescription
+        ? "mt-2 text-lg leading-relaxed"
+        : "mt-2 text-base leading-relaxed"
+    const readMoreClassName = categoryDescription
+        ? "text-blue-500 hover:underline ml-1 text-lg"
+        : "text-blue-500 hover:underline ml-1 text-base"
 
     return (
         <>
@@ -114,14 +122,14 @@ export default function BookCard({ book, loggedinUserId }: {
                                 <h3 className="text-sm sm:text-xl font-semibold mb-2 text-slate-800 leading-snug">
                                     <Link href={`/book/${book.id}`} onClick={(event) => handleBookLinkClick(event, book.id)}>{book.title}</Link>
                                 </h3>
-                                <div className="mt-2 text-base leading-relaxed">
+                                <div className={descriptionClassName}>
                                     {book.description.length > 100 ? (
                                         <>
                                             {book.description.slice(0, 100)}...
                                             <Link
                                                 href={`/book/${book.id}`}
                                                 onClick={(event) => handleBookLinkClick(event, book.id)}
-                                                className="text-blue-500 hover:underline ml-1 text-base"
+                                                className={readMoreClassName}
                                             >
                                                 Read More
                                             </Link>
