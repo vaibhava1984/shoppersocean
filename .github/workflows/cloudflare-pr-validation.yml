@@ -43,6 +43,12 @@ jobs:
       - name: Prepare custom Cloudflare Worker entrypoint
         run: node scripts/prepare-worker-deploy.mjs
 
+      - name: Upload candidate version without changing production traffic
+        run: bunx wrangler versions upload
+        env:
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+
       - name: Verify generated Worker configuration
         run: |
           node -e "const c=require('./.open-next/wrangler.json'); if(c.name!=='shoppersocean') throw new Error('Wrong Worker name'); if(!c.d1_databases?.some(x=>x.binding==='DB' && x.database_id==='735056e1-63e7-410b-94bb-853221ab50fc')) throw new Error('Main D1 binding missing'); if(!c.assets || c.assets.binding!=='ASSETS') throw new Error('Static assets binding missing'); console.log('Worker name, D1 and assets bindings verified');"
