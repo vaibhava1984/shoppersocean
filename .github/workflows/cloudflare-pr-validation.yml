@@ -44,11 +44,11 @@ jobs:
         run: node scripts/prepare-worker-deploy.mjs
 
       - name: Upload candidate version without changing production traffic
-        run: bunx wrangler versions upload
+        run: bunx wrangler versions upload --config .open-next/wrangler.json
         env:
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
 
       - name: Verify generated Worker configuration
         run: |
-          node -e "const c=require('./.open-next/wrangler.json'); if(c.name!=='shoppersocean') throw new Error('Wrong Worker name'); if(!c.d1_databases?.some(x=>x.binding==='DB' && x.database_id==='735056e1-63e7-410b-94bb-853221ab50fc')) throw new Error('Main D1 binding missing'); if(!c.assets || c.assets.binding!=='ASSETS') throw new Error('Static assets binding missing'); console.log('Worker name, D1 and assets bindings verified');"
+          node -e "const c=require('./.open-next/wrangler.json'); if(c.name!=='shoppersocean') throw new Error('Wrong Worker name'); if(!c.d1_databases?.some(x=>x.binding==='DB' && x.database_id==='735056e1-63e7-410b-94bb-853221ab50fc')) throw new Error('Main D1 binding missing'); if(!c.assets || c.assets.binding!=='ASSETS') throw new Error('Static assets binding missing'); if(c.limits?.cpu_ms!==30000) throw new Error('30-second CPU limit missing'); if(c.observability?.enabled!==true) throw new Error('Worker logs observability is disabled'); if(!c.main) throw new Error('OpenNext Worker entrypoint missing'); console.log('Worker name, entrypoint, D1, assets, CPU limit and observability verified');"
