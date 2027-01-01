@@ -1,0 +1,48 @@
+name: Shoppers Ocean Cloudflare build validation
+
+on:
+  pull_request:
+    branches:
+      - cloudflare-safe-migration-final
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: shoppersocean-build-validation-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Check out proposed changes
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.2.15
+
+      - name: Install dependencies
+        run: bun install
+
+      - name: Build Next.js application
+        run: bun run build
+
+      - name: Build Cloudflare OpenNext Worker
+        run: bunx opennextjs-cloudflare build --dangerouslyUseUnsupportedNextVersion
+
+      - name: Prepare custom Cloudflare Worker entrypoint
+        run: node scripts/prepare-worker-deploy.mjs
+
+      - name: Verify generated Worker configuration
+        run: |
+          node -e "const c=require('./.open-next/wrangler.json'); if(c.name!=='shoppersocean') throw new Error('Wrong Worker name'); if(!c.d1_databases?.some(x=>x.binding==='DB' && x.database_id==='735056e1-63e7-410b-94bb-853221ab50fc')) throw new Error('Main D1 binding missing'); if(!c.assets || c.assets.binding!=='ASSETS') throw new Error('Static assets binding missing'); console.log('Worker name, D1 and assets bindings verified');"
