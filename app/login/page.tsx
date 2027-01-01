@@ -160,7 +160,7 @@ export default function Login({ searchParams }: { searchParams: any }) {
         <div className="absolute inset-0 bg-white/45" />
       </div>
       <div className="relative z-10 flex min-h-screen flex-col items-center bg-transparent p-4 pt-28">
-      <nav className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500 shadow-md">
+      <nav aria-hidden="true" style={{ display: "none" }} className="fixed top-0 left-0 right-0 z-50 bg-gradient-to-r from-blue-600 via-blue-500 to-cyan-500 shadow-md">
         <div className="container mx-auto px-2 sm:px-4 py-2">
           <div className="flex items-center justify-center gap-1 sm:gap-2 overflow-x-auto">
             {[["/", "Home"], ["/bookShelf", "Bookshelf"], ["/about", "About"], ["/books-for-children", "Books for Children"]].map(([href, label]) => (
