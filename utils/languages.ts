@@ -4,12 +4,20 @@ export const SUPPORTED_BOOK_LANGUAGES = [
   "French",
   "German",
   "Hindi",
+  "Indonesian",
+  "Italian",
+  "Japanese",
   "Portuguese",
-  "Russian",
   "Spanish",
 ] as const;
 
-export const EXCLUDED_BOOK_LANGUAGES = ["Kannada", "Malayalam", "Tamil", "Telugu"] as const;
+export const EXCLUDED_BOOK_LANGUAGES = [
+  "Russian",
+  "Kannada",
+  "Malayalam",
+  "Tamil",
+  "Telugu",
+] as const;
 
 export function isExcludedBookLanguage(language: string | null | undefined): boolean {
   const normalized = String(language ?? "").trim().toLocaleLowerCase();
