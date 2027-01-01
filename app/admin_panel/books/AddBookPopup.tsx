@@ -62,6 +62,7 @@ export default function AddBookPopup(props: propsType) {
     // uploads the selected PDF without creating a duplicate book record.
     const [pendingSavedBookId, setPendingSavedBookId] = useState<string | null>(null);
     const bookFileInputRef = useRef<HTMLInputElement>(null);
+    const publishedDatePickerRef = useRef<HTMLInputElement>(null);
 
     const sortedAuthors = [...authors].sort((a, b) => a.name.localeCompare(b.name));
     const languageOptions = Array.from(new Set([...SUPPORTED_BOOK_LANGUAGES, ...(book?.language ? [book.language] : [])])).filter((language) => !isExcludedBookLanguage(language)).sort((a, b) => a.localeCompare(b));
@@ -419,13 +420,42 @@ export default function AddBookPopup(props: propsType) {
                     </div>
                     <div className="space-y-2">
                         <Label htmlFor="published_date">Published Date <span className="text-red-500">*</span></Label>
-                        <input
-                            type="text"
-                            placeholder="DD-MM-YYYY"
-                            value={formData.published_date}
-                            onChange={(e) => setFormData({ ...formData, published_date: e.target.value })}
-                            className="ml-2 border rounded p-1"
-                        />
+                        <div className="flex flex-wrap items-center gap-2">
+                            <input
+                                id="published_date"
+                                name="published_date"
+                                type="text"
+                                inputMode="numeric"
+                                placeholder="DD-MM-YYYY"
+                                value={formData.published_date}
+                                onChange={(e) => setFormData({ ...formData, published_date: e.target.value })}
+                                className="min-h-10 rounded-md border border-slate-300 bg-white px-3 py-2 text-sm"
+                                aria-describedby="published-date-format"
+                            />
+                            <button
+                                type="button"
+                                onClick={() => {
+                                    const picker = publishedDatePickerRef.current;
+                                    if (!picker) return;
+                                    if (typeof picker.showPicker === "function") picker.showPicker();
+                                    else picker.click();
+                                }}
+                                className="min-h-10 rounded-md border border-blue-200 bg-blue-50 px-3 py-2 text-sm font-semibold text-blue-700 transition hover:bg-blue-100"
+                                aria-label="Choose published date from calendar"
+                            >
+                                Choose date
+                            </button>
+                            <input
+                                ref={publishedDatePickerRef}
+                                type="date"
+                                tabIndex={-1}
+                                aria-hidden="true"
+                                value={dateToStorage(formData.published_date)}
+                                onChange={(e) => setFormData((previous) => ({ ...previous, published_date: dateToDisplay(e.target.value) }))}
+                                className="pointer-events-none absolute h-px w-px opacity-0"
+                            />
+                        </div>
+                        <p id="published-date-format" className="text-xs text-slate-500">Enter DD-MM-YYYY or choose a date from the calendar.</p>
                         {errors.published_date && <span className="text-red-500">{errors.published_date}</span>}
                     </div>
 
