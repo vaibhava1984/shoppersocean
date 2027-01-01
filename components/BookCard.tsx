@@ -114,20 +114,16 @@ export default function BookCard({ book, loggedinUserId }: {
                                 <h3 className="text-sm sm:text-xl font-semibold mb-2 text-slate-800 leading-snug">
                                     <Link href={`/book/${book.id}`} onClick={(event) => handleBookLinkClick(event, book.id)}>{book.title}</Link>
                                 </h3>
-                                <div className="mt-2 text-xs sm:text-base">
-                                    {book.description.length > 100 ? (
-                                        <>
-                                            {book.description.slice(0, 100)}...
-                                            <Link
-                                                href={`/book/${book.id}`}
-                                                onClick={(event) => handleBookLinkClick(event, book.id)}
-                                                className="text-blue-500 hover:underline ml-1 text-xs sm:text-base"
-                                            >
-                                                Read More
-                                            </Link>
-                                        </>
-                                    ) : (
-                                        book.description
+                                <div className="so-book-intro mt-2 text-xs sm:text-base text-black font-normal leading-[1.7]">
+                                    <span className="line-clamp-3">{book.description}</span>
+                                    {book.description.length > 100 && (
+                                        <Link
+                                            href={`/book/${book.id}`}
+                                            onClick={(event) => handleBookLinkClick(event, book.id)}
+                                            className="text-blue-700 hover:underline ml-1 text-xs sm:text-sm font-semibold"
+                                        >
+                                            Read More
+                                        </Link>
                                     )}
                                 </div>
                             </div>
