@@ -3,7 +3,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 const customWorker = readFileSync("custom-worker.ts", "utf8")
   .replace('from "./.open-next/worker.js"', 'from "./worker.js"')
   .replace('from "./utils/subscriptions/reminders"', 'from "../utils/subscriptions/reminders"')
-  .replace('from "./utils/subscriptions/reconcile"', 'from "../utils/subscriptions/reconcile"');
+  .replace('from "./utils/subscriptions/reconcile"', 'from "../utils/subscriptions/reconcile"')
+  .replace('import("./utils/subscriptions/reminders")', 'import("../utils/subscriptions/reminders")')
+  .replace('import("./utils/subscriptions/reconcile")', 'import("../utils/subscriptions/reconcile")');
 
 writeFileSync(".open-next/custom-worker.ts", customWorker);
 
