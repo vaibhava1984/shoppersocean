@@ -2,6 +2,7 @@ import "./globals.css";
 import InteractionFeedback from "@/components/InteractionFeedback";
 import SessionTimeout from "@/components/SessionTimeout";
 import FloatingSubscribeButton from "@/components/FloatingSubscribeButton";
+import Script from "next/script";
 import { headers } from "next/headers";
 import type { Metadata, Viewport } from "next";
 
@@ -60,6 +61,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
   return (
     <html lang="en">
       <body className="bg-background text-foreground">
+        <Script src="/bookfix-features.js" strategy="afterInteractive" />
         <InteractionFeedback />
         <SessionTimeout />
         <main className="min-h-screen flex flex-col">{children}</main>
