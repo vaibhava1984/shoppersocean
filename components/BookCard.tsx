@@ -10,6 +10,7 @@ export default function BookCard({ book, loggedinUserId }: {
     book: any,
     loggedinUserId?: string
 }) {
+    const description = String(book?.description ?? "")
     const cardRef = useRef<HTMLDivElement>(null)
     const [isInView, setIsInView] = useState(false)
     const [hasFullyAppeared, setHasFullyAppeared] = useState(false)
@@ -115,8 +116,8 @@ export default function BookCard({ book, loggedinUserId }: {
                                     <Link href={`/book/${book.id}`} onClick={(event) => handleBookLinkClick(event, book.id)}>{book.title}</Link>
                                 </h3>
                                 <div className="so-book-intro mt-2 text-xs sm:text-base text-black font-normal leading-[1.7]">
-                                    <span className="line-clamp-3">{book.description}</span>
-                                    {book.description.length > 100 && (
+                                    <span className="line-clamp-3">{description}</span>
+                                    {description.length > 100 && (
                                         <Link
                                             href={`/book/${book.id}`}
                                             onClick={(event) => handleBookLinkClick(event, book.id)}
