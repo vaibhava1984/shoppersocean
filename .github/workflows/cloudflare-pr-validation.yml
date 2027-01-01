@@ -1,4 +1,5 @@
 name: Shoppers Ocean Cloudflare build validation
+# Build-only validation for the isolated main-Worker migration; never deploys.
 
 on:
   pull_request:
