@@ -315,3 +315,299 @@ openCal(t);
 document.addEventListener('focusin',function(e){
 var t=e.target;
 if( --- TRUNCATED --- 7,952 chars
+
+
+/* LANGFIX — restored from Shoppers Ocean bookfix version 106 */
+(function(){
+  var ID='so-lang-ui';
+  var WANT=['Bengali','English','French','German','Hindi','Indonesian','Italian','Japanese','Portuguese','Spanish'];
+  var COL={Bengali:'#d97706',English:'#1d4ed8',French:'#4338ca',German:'#1e293b',Hindi:'#c2410c',Indonesian:'#b91c1c',Italian:'#15803d',Japanese:'#be123c',Portuguese:'#0f766e',Spanish:'#a16207'};
+  var OLD=['Russian','Kannada','Malayalam','Tamil','Telugu'];
+  var picked=null, pickedAt=0;
+  function report(o){ try{ o.p=location.pathname; fetch('/__solang',{method:'POST',body:JSON.stringify(o)}); }catch(e){} }
+  function onAdmin(){ return location.pathname.indexOf('/admin_panel')===0; }
+  function findSel(){ var s=document.querySelectorAll('select'); for(var i=0;i<s.length;i++){ if((s[i].getAttribute('name')||'')==='language') return s[i]; } return null; }
+  function findBtn(){ var b=document.querySelector('button#language'); if(b) return b; var all=document.querySelectorAll('button[role="combobox"]'); for(var i=0;i<all.length;i++){ var t=(all[i].textContent||'').trim(); if(WANT.indexOf(t)!==-1||OLD.indexOf(t)!==-1) return all[i]; } return null; }
+  function ensureOpts(sel){ for(var i=0;i<WANT.length;i++){ var f=false; for(var j=0;j<sel.options.length;j++){ if(sel.options[j].value===WANT[i]){ f=true; break; } } if(!f){ var o=document.createElement('option'); o.value=WANT[i]; o.textContent=WANT[i]; sel.appendChild(o); } } }
+  function reactProps(el){ try{ var ks=Object.keys(el); for(var i=0;i<ks.length;i++){ if(ks[i].indexOf('__reactProps$')===0) return el[ks[i]]; } }catch(e){} return null; }
+  function setNative(sel,val){
+    ensureOpts(sel);
+    try{ var d=Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype,'value'); if(d&&d.set) d.set.call(sel,val); else sel.value=val; }catch(e){ try{ sel.value=val; }catch(x){} }
+    try{ sel.dispatchEvent(new Event('input',{bubbles:true})); }catch(e){}
+    try{ sel.dispatchEvent(new Event('change',{bubbles:true})); }catch(e){}
+    try{ var pr=reactProps(sel); if(pr&&typeof pr.onChange==='function'){ pr.onChange({target:sel,currentTarget:sel,nativeEvent:{target:sel},preventDefault:function(){},stopPropagation:function(){}}); } }catch(e){}
+  }
+  function setLabel(el,val){ if(el._soLabel===val) return; el._soLabel=val; var w=document.createTreeWalker(el, NodeFilter.SHOW_TEXT, null), n, done=false; while((n=w.nextNode())){ var t=(n.nodeValue||'').trim(); if(t&&(WANT.indexOf(t)!==-1||OLD.indexOf(t)!==-1)){ n.nodeValue=(n.nodeValue||'').replace(t,val); done=true; break; } } if(!done){ el.appendChild(document.createTextNode(' '+val)); } }
+  function closePop(){ var p=document.getElementById(ID+'-pop'); if(p&&p.parentNode) p.parentNode.removeChild(p); document.removeEventListener('pointerdown', outside, true); document.removeEventListener('mousedown', outside, true); }
+  function outside(e){ var p=document.getElementById(ID+'-pop'); var b=document.getElementById(ID); if(p&&!p.contains(e.target)&&b&&!b.contains(e.target)) closePop(); }
+  function openPop(btn,sel){
+    closePop();
+    var p=document.createElement('div'); p.id=ID+'-pop';
+    var r=btn.getBoundingClientRect();
+    var w=Math.max(260, Math.min(r.width, window.innerWidth-16));
+    var left=Math.max(8, Math.min(r.left, window.innerWidth-w-8));
+    p.style.cssText='position:fixed;z-index:2147483000;left:'+left+'px;top:'+(r.bottom+6)+'px;width:'+w+'px;background:#ffffff;border:1px solid #e5e7eb;border-radius:12px;box-shadow:0 18px 40px -12px rgba(15,23,42,.35);padding:8px;display:grid;grid-template-columns:1fr 1fr;gap:6px;touch-action:manipulation;';
+    for(var i=0;i<WANT.length;i++){ (function(lang){
+      var row=document.createElement('div'); row.setAttribute('role','button');
+      row.style.cssText='display:flex;align-items:center;gap:8px;padding:11px 10px;border-radius:9px;font-size:14px;font-weight:700;color:#111827;background:'+(sel.value===lang?'#eef2ff':'#f8fafc')+';cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;';
+      var dot=document.createElement('span'); dot.style.cssText='flex:none;width:12px;height:12px;border-radius:50%;background:'+(COL[lang]||'#1d4ed8')+';';
+      var tx=document.createElement('span'); tx.textContent=lang;
+      row.appendChild(dot); row.appendChild(tx);
+      function pick(ev){
+        if(ev){ ev.preventDefault(); ev.stopPropagation(); }
+        var before=sel.value;
+        setNative(sel,lang);
+        var after=sel.value;
+        setLabel(btn,lang);
+        picked=lang; pickedAt=Date.now();
+        closePop();
+        report({ev:'pick',lang:lang,before:before,after:after,ok:after===lang});
+      }
+      row.addEventListener('pointerdown', pick, true);
+      row.addEventListener('click', pick, true);
+      p.appendChild(row);
+    })(WANT[i]); }
+    document.body.appendChild(p);
+    var pr=p.getBoundingClientRect();
+    if(pr.bottom>window.innerHeight-8){ p.style.top=Math.max(8,r.top-pr.height-6)+'px'; }
+    setTimeout(function(){ document.addEventListener('pointerdown', outside, true); document.addEventListener('mousedown', outside, true); },0);
+    report({ev:'open',selVal:sel.value,opts:sel.options.length,react:!!reactProps(sel)});
+  }
+  function build(btn,sel){
+    var old=document.getElementById(ID); if(old&&old.parentNode) old.parentNode.removeChild(old);
+    closePop();
+    var b=btn.cloneNode(true);
+    b.id=ID; b.type='button';
+    b.removeAttribute('aria-controls'); b.removeAttribute('aria-expanded'); b.removeAttribute('aria-haspopup');
+    b.style.cursor='pointer';
+    setLabel(b, sel.value || WANT[0]);
+    b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); var p=document.getElementById(ID+'-pop'); if(p) closePop(); else openPop(b,sel); });
+    if(btn.style.display!=='none') btn.style.setProperty('display','none','important');
+    btn.parentNode.insertBefore(b,btn);
+    b._soSel=sel;
+    return b;
+  }
+  function apply(){
+    if(!onAdmin()) return;
+    var btn=findBtn(), sel=findSel();
+    if(!btn||!sel||!btn.parentNode) return;
+    var cur=document.getElementById(ID);
+    if(!cur||cur._soSel!==sel){ build(btn,sel); return; }
+    if(btn.style.display!=='none') btn.style.setProperty('display','none','important');
+    if(picked && Date.now()-pickedAt>5000) picked=null;
+    if(!picked) setLabel(cur, sel.value || WANT[0]);
+  }
+  var t=null;
+  function schedule(){ if(document.getElementById(ID+'-pop')) return; if(t) return; t=setTimeout(function(){ t=null; try{ apply(); }catch(e){} },250); }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',schedule);
+  schedule();
+  window.addEventListener('load',schedule);
+  try{ new MutationObserver(schedule).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+  var k=0, iv=setInterval(function(){ schedule(); if(++k>240) clearInterval(iv); },500);
+})();
+
+/* RATE — restored from Shoppers Ocean bookfix version 106 */
+(function(){
+  var parts=location.pathname.split('/').filter(Boolean);
+  var bid=(parts.length>1&&parts[0]==='book')?decodeURIComponent(parts[1]):null;
+  if(!bid) return;
+  var SID='so-rate-style';
+  var CARD='so-rate-card';
+  var SUM='so-rate-summary';
+  var CSS='.so-rate-summary{flex:0 0 100%;width:100%;box-sizing:border-box;margin-top:14px;padding:0;border:0;background:none;box-shadow:none;text-align:center;font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif}'+
+    '.so-sum-stars{position:relative;display:inline-block;line-height:0}'+
+    '.so-sum-base{display:flex;gap:3px;color:#e6e8ee}'+
+    '.so-sum-base svg{flex:none;width:18px;height:18px;fill:currentColor}'+
+    '.so-sum-fill{position:absolute;top:0;left:0;bottom:0;display:flex;gap:3px;width:0;overflow:hidden;color:#f2a93b;transition:width .5s cubic-bezier(.22,.61,.36,1)}'+
+    '.so-sum-fill svg{flex:none;width:18px;height:18px;fill:currentColor}'+
+    '.so-sum-value{display:block;margin-top:8px;font-size:34px;font-weight:800;line-height:1;letter-spacing:-.02em;background:linear-gradient(135deg,#f59e0b,#ef4444);-webkit-background-clip:text;background-clip:text;color:transparent;-webkit-text-fill-color:transparent;font-variant-numeric:tabular-nums}'+
+    '.so-sum-count{display:block;margin-top:6px;font-size:13px;font-weight:600;letter-spacing:.02em;color:#7c3aed}'+
+    '.so-sum-note{display:block;margin-top:8px;min-height:16px;font-size:12.5px;font-weight:600;letter-spacing:.02em;color:#059669}'+
+    '.so-sum-note.mine{color:#7c3aed}'+
+    '.so-rate-summary.is-updated .so-sum-value,.so-rate-summary.is-updated .so-sum-count{animation:so-rate-pulse .9s ease-out both}'+
+    '@keyframes so-rate-pulse{0%{opacity:.3;transform:translateY(-2px)}100%{opacity:1;transform:none}}'+
+    '.so-rate-card{flex:0 0 100%;width:100%;box-sizing:border-box;margin-top:12px;padding:18px 18px 16px;border:1px solid #eceef3;border-radius:18px;background:#fff;box-shadow:0 1px 2px rgba(16,24,40,.05),0 16px 32px -20px rgba(16,24,40,.3);font-family:"Inter","Segoe UI",system-ui,-apple-system,sans-serif;text-align:center;position:relative;overflow:hidden}'+
+    '.so-rate-card::before{content:"";position:absolute;top:0;left:0;right:0;height:3px;background:linear-gradient(90deg,#f59e0b,#ef4444,#8b5cf6)}'+
+    '.so-rate-label{margin:0;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#7c3aed}'+
+    '.so-rate-btn{display:none;width:100%;margin-top:12px;padding:12px 16px;border:0;border-radius:999px;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;font:inherit;font-size:14px;font-weight:700;cursor:pointer;box-shadow:0 10px 20px -10px rgba(239,68,68,.7)}'+
+    '.so-rate-btn[data-show="1"]{display:block}'+
+    '.so-rate-msg{margin:12px 0 0;min-height:18px;font-size:13px;font-weight:600;color:#6b7280}'+
+    '.so-rate-msg.err{color:#b91c1c}'+
+    '@media (prefers-reduced-motion:reduce){.so-sum-fill{transition:none}.so-rate-summary.is-updated .so-sum-value,.so-rate-summary.is-updated .so-sum-count{animation:none}}';
+  function css(){ var e=document.getElementById(SID); if(e){ if(e.textContent!==CSS) e.textContent=CSS; return; } var st=document.createElement('style'); st.id=SID; st.textContent=CSS; (document.head||document.documentElement).appendChild(st); }
+  var STAR='M12 2.4l2.94 5.96 6.58.96-4.76 4.64 1.12 6.55L12 17.42 6.12 20.5l1.12-6.55L2.48 9.32l6.58-.96L12 2.4z';
+  function starSvg(){ return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+STAR+'"/></svg>'; }
+  function row(){ var s='',i; for(i=0;i<5;i++) s+=starSvg(); return s; }
+  var st={count:0,average:0,mine:0};
+  var pending=0;
+  var el=null;
+  var pulseTimer=null;
+  var loaded=false;
+  function findHost(){
+    var btn=document.querySelector('button[aria-label$="star rating"]');
+    if(btn&&btn.parentElement) return {host:btn.parentElement,stars:true};
+    var c=document.getElementById('book-comments');
+    if(c) return {host:c,stars:false};
+    return null;
+  }
+  function build(){
+    var a=findHost();
+    if(!a) return null;
+    var host=a.host;
+    if(a.stars) host.style.flexWrap='wrap';
+    var s=host.querySelector('.'+SUM);
+    if(s&&s._refs&&s.isConnected) return s._refs;
+    s=document.createElement('div');
+    s.className=SUM;
+    s.style.display='none';
+    s.innerHTML='<span class="so-sum-stars"><span class="so-sum-base">'+row()+'</span><span class="so-sum-fill">'+row()+'</span></span><span class="so-sum-value">0.0</span><span class="so-sum-count"></span><span class="so-sum-note"></span>';
+    host.appendChild(s);
+    var refs={summary:s,host:host,hasStars:a.stars,sumFill:s.querySelector('.so-sum-fill'),value:s.querySelector('.so-sum-value'),count:s.querySelector('.so-sum-count'),note:s.querySelector('.so-sum-note'),root:null,label:null,btn:null,msg:null};
+    if(a.stars){
+      var d=document.createElement('div');
+      d.className=CARD;
+      d.innerHTML='<p class="so-rate-label">Rate this book</p><button type="button" class="so-rate-btn">Submit your rating</button><p class="so-rate-msg"></p>';
+      host.appendChild(d);
+      refs.root=d;
+      refs.label=d.querySelector('.so-rate-label');
+      refs.btn=d.querySelector('.so-rate-btn');
+      refs.msg=d.querySelector('.so-rate-msg');
+      refs.btn.addEventListener('click',function(e){ e.preventDefault(); e.stopPropagation(); if(pending&&!st.mine) submit(pending); });
+    }
+    s._refs=refs;
+    return refs;
+  }
+  function updateBtn(){ if(!el||!el.btn) return; el.btn.setAttribute('data-show',(!st.mine&&pending>0)?'1':'0'); }
+  function setMsg(t,cls){ if(!el||!el.msg) return; el.msg.textContent=t||''; el.msg.className='so-rate-msg'+(cls?' '+cls:''); }
+  function note(t,cls){ if(!el||!el.note) return; el.note.textContent=t||''; el.note.className='so-sum-note'+(cls?' '+cls:''); }
+  function pulse(){
+    if(!el||!el.summary) return;
+    el.summary.classList.remove('is-updated');
+    void el.summary.offsetWidth;
+    el.summary.classList.add('is-updated');
+    clearTimeout(pulseTimer);
+    pulseTimer=setTimeout(function(){ if(el&&el.summary) el.summary.classList.remove('is-updated'); },900);
+  }
+  function paint(){
+    if(!el) return;
+    if(!st.count){ el.summary.style.display='none'; updateBtn(); return; }
+    el.summary.style.display='';
+    var pct=Math.max(0,Math.min(100,(st.average/5)*100));
+    el.sumFill.style.width=pct+'%';
+    el.value.textContent=st.average.toFixed(1);
+    el.count.textContent=st.count+(st.count===1?' rating':' ratings');
+    updateBtn();
+  }
+  function settled(){
+    if(!el) return;
+    if(st.mine){
+      if(el.root) el.root.style.display='none';
+      note('You rated this '+st.mine+(st.mine===1?' star':' stars'),'mine');
+    } else {
+      if(el.root){ el.root.style.display=''; el.label.textContent='Rate this book'; setMsg(pending>0?'Tap Submit your rating to confirm':'Tap a star to rate',''); }
+      note('','');
+    }
+    updateBtn();
+  }
+  function selectStar(v){
+    if(st.mine) return;
+    pending=v;
+    setMsg('Tap Submit your rating to confirm','');
+    updateBtn();
+  }
+  function clearRating(){
+    if(!el) return;
+    setMsg('Clearing your rating…','');
+    fetch('/api/rate-book?bookId='+encodeURIComponent(bid)+'&t='+Date.now(),{method:'DELETE',cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        st.count=Number(j.count)||0; st.average=Number(j.average)||0; st.mine=0; pending=0;
+        if(!el||!el.summary||!el.summary.isConnected) el=build();
+        if(!el) return;
+        paint(); settled();
+      })
+      .catch(function(){ setMsg('Could not clear your rating.','err'); });
+  }
+  function submit(v){
+    setMsg('Submitting your rating…','');
+    fetch('/api/rate-book?bookId='+encodeURIComponent(bid)+'&t='+Date.now(),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({bookId:bid,rating:v})})
+      .then(function(r){ return r.json().then(function(j){ return {ok:r.ok,j:j}; }); })
+      .then(function(x){
+        if(!x.ok){
+          if(x.j&&x.j.already){ st.mine=x.j.mine||v; st.count=x.j.count; st.average=x.j.average; pending=0; paint(); settled(); return; }
+          setMsg(x.j.error||'Could not save your rating.','err'); updateBtn(); return;
+        }
+        st.count=x.j.count; st.average=x.j.average; st.mine=x.j.mine||v; pending=0;
+        paint(); pulse();
+        if(el&&el.root) el.root.style.display='none';
+        note('Rating submitted','ok');
+        setTimeout(function(){ settled(); },4500);
+      })
+      .catch(function(){ setMsg('Could not save your rating.','err'); updateBtn(); });
+  }
+  document.addEventListener('click',function(e){
+    var node=e.target;
+    while(node&&node!==document){
+      if(node.tagName==='BUTTON'&&el&&el.host&&el.host.contains(node)&&(node.textContent||'').trim()==='Clear'){ clearRating(); return; }
+      node=node.parentNode;
+    }
+    var t=e.target, n=0;
+    while(t&&t!==document){
+      if(t.getAttribute){
+        var al=t.getAttribute('aria-label');
+        if(al&&al.length>11&&al.slice(-11)==='star rating'){ n=parseInt(al,10); break; }
+      }
+      t=t.parentNode;
+    }
+    if(n>=1&&n<=5){
+      if(st.mine){ e.preventDefault(); e.stopPropagation(); return; }
+      selectStar(n);
+    }
+  },true);
+  function load(){
+    fetch('/api/rate-book?bookId='+encodeURIComponent(bid)+'&t='+Date.now(),{cache:'no-store'})
+      .then(function(r){ return r.json(); })
+      .then(function(j){
+        st.count=Number(j.count)||0; st.average=Number(j.average)||0; st.mine=Number(j.mine)||0;
+        if(!el||!el.summary||!el.summary.isConnected) el=build();
+        if(!el) return;
+        paint(); settled();
+      })
+      .catch(function(){});
+  }
+  function go(){
+    try{
+      css();
+      if(!el||!el.summary||!el.summary.isConnected){ el=build(); if(!el) return; paint(); settled(); }
+      if(!loaded){ loaded=true; load(); }
+    }catch(e){}
+  }
+  if(document.readyState!=='loading') go(); else document.addEventListener('DOMContentLoaded',go);
+  var n=0,iv=setInterval(function(){ go(); if(++n>240) clearInterval(iv); },500);
+  try{ new MutationObserver(function(){ go(); }).observe(document.documentElement,{childList:true,subtree:true}); }catch(e){}
+})();
+
+/* DIAG — restored from Shoppers Ocean bookfix version 106 */
+(function(){
+try{if(location.pathname.toLowerCase().indexOf('admin')<0)return;}catch(e){return;}
+setTimeout(function(){
+try{fetch('/book/__backfill',{method:'POST'}).catch(function(){});}catch(e){}
+try{
+var ins=document.querySelectorAll('input'),list=[],i;
+for(i=0;i<ins.length;i++){
+var t=ins[i],lab=null;
+try{lab=t.closest?t.closest('label'):null;}catch(e){}
+var chain=[],n=t,k;
+for(k=0;k<5&&n;k++){chain.push(n.tagName+(n.id?'#'+n.id:''));n=n.parentElement;}
+list.push({type:t.type,name:t.name,id:t.id,ph:t.placeholder,aria:t.getAttribute('aria-label'),val:String(t.value||'').slice(0,24),inLabel:!!lab,labelFor:lab?lab.getAttribute('for'):null,labelText:lab?(lab.textContent||'').replace(/\s+/g,' ').trim().slice(0,70):null,chain:chain.join(' < ')});
+}
+var hasPub=document.body.innerHTML.indexOf('Published')>-1;
+fetch('/book/__cfdiag',{method:'POST',body:JSON.stringify({p:location.pathname,hasPublished:hasPub,inputs:list})});
+}catch(e){}
+},2500);
+})();
+
+/* RATING_UI — restored from Shoppers Ocean bookfix version 106 */
+
+(function(){
+ if(location.pathname.indexOf(
