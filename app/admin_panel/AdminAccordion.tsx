@@ -239,7 +239,7 @@ export default function AdminAccordion() {
               </button>
             ))}
           </nav>
-          <a href="/" className="mt-3 flex min-h-10 items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"><ExternalLink className="h-4 w-4" /> Back to Homepage</a>
+          <a href="/" className="mt-3 inline-flex min-h-8 items-center justify-center gap-2 self-start rounded-md bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"><ExternalLink className="h-3.5 w-3.5" /> Back to Homepage</a>
         </>
       ) : (
         <section className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-white">
