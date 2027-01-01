@@ -12,6 +12,11 @@ const config = {
   main: "custom-worker.ts",
   compatibility_date: "2026-10-25",
   compatibility_flags: ["nodejs_compat"],
+  limits: { cpu_ms: 30000 },
+  observability: {
+    enabled: true,
+    traces: { enabled: true }
+  },
   ai: { binding: "AI" },
   vars: {
     B2_BUCKET: "Shoppers-ocean-books",
