@@ -608,6 +608,47 @@ fetch('/book/__cfdiag',{method:'POST',body:JSON.stringify({p:location.pathname,h
 })();
 
 /* RATING_UI — restored from Shoppers Ocean bookfix version 106 */
-
 (function(){
- if(location.pathname.indexOf(
+ if(location.pathname.indexOf("/book/")!==0)return;
+ var bid=decodeURIComponent(location.pathname.split("/")[2]||"");if(!bid)return;
+ var css=".so-new-rating{margin:34px 0 28px;padding:22px 20px;border:1px solid #e9d5ff;border-radius:20px;background:linear-gradient(135deg,#faf5ff 0%,#fff 48%,#fff7ed 100%);box-shadow:0 8px 24px rgba(91,33,182,.08);font-family:Georgia,serif;color:#312e81}.so-new-rating h2{font-size:25px;font-weight:800;margin:0 0 5px}.so-new-rating p{margin:0}.so-new-rating .so-sub{font:500 13px Arial,sans-serif;color:#6d28d9}.so-new-rating .so-summary{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin:18px 0}.so-new-rating .so-stars{display:flex;gap:5px;align-items:center}.so-new-rating .so-star{font:38px/1 Arial,sans-serif;border:0;background:none;padding:0;cursor:pointer;color:#cbd5e1}.so-new-rating .so-display{font:36px/1 Arial,sans-serif;font-weight:800;color:#ea580c}.so-new-rating .so-count{font:700 13px Arial,sans-serif;background:#fff;border:1px solid #e9d5ff;color:#6d28d9;border-radius:30px;padding:8px 12px}.so-new-rating .so-action{font:700 13px Arial,sans-serif;border:0;border-radius:10px;padding:10px 16px;background:linear-gradient(90deg,#7c3aed,#c026d3);color:white;cursor:pointer}.so-new-rating .so-clear{font:700 12px Arial,sans-serif;color:#be123c;border:1px solid #fecdd3;background:#fff;border-radius:20px;padding:8px 13px;cursor:pointer}.so-new-rating .so-msg{font:600 13px Arial,sans-serif;color:#6d28d9;margin-top:12px}.so-rating-modal{position:fixed;inset:0;z-index:2147483000;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;padding:18px}.so-rating-dialog{width:min(360px,100%);background:white;border-radius:22px;padding:25px;text-align:center;box-shadow:0 20px 60px #0f172a55;font-family:Arial,sans-serif}.so-rating-dialog h3{font-size:21px;color:#4c1d95;margin:0 0 8px}.so-rating-dialog .so-modal-stars{font-size:29px;color:#f59e0b;letter-spacing:3px;margin:16px 0}.so-rating-dialog button{border:0;border-radius:10px;padding:11px 21px;font-weight:800;margin:4px;cursor:pointer}.so-rating-dialog .so-yes{background:linear-gradient(90deg,#7c3aed,#db2777);color:#fff}.so-rating-dialog .so-no{background:#f1f5f9;color:#475569}";
+ if(!document.getElementById("so-new-rating-css")){var st=document.createElement("style");st.id="so-new-rating-css";st.textContent=css;document.head.appendChild(st);}
+ function hideOld(){
+  var all=document.querySelectorAll("body *");
+  for(var i=0;i<all.length;i++){var e=all[i];if(e.children.length>4)continue;var t=(e.innerText||"").trim();if(t==="Optional rating"||/^You rated this \d stars$/i.test(t)){var p=e;for(var k=0;k<1&&p.parentElement;k++)p=p.parentElement;p.style.setProperty("display","none","important");}}
+  for(var j=0;j<all.length;j++){var q=all[j];var tx=(q.innerText||"").trim();if(tx&&tx.length<100&&/\b\d+ ratings?\b/i.test(tx)&&q.querySelectorAll("*").length<8){var p2=q;for(var z=0;z<1&&p2.parentElement;z++)p2=p2.parentElement;if(p2.innerText&&/You rated this/i.test(p2.innerText))p2.style.setProperty("display","none","important");}}
+ }
+ function findComments(){
+  var hs=document.querySelectorAll("h1,h2,h3,h4,h5,div,p");
+  for(var i=0;i<hs.length;i++){if((hs[i].innerText||"").trim()==="Comments")return hs[i];}
+  return null;
+ }
+ function starText(v){return "★".repeat(5).split("").map(function(_,i){var pct=Math.max(0,Math.min(100,(v-i)*100));return '<span style="background:linear-gradient(90deg,#f59e0b '+pct+'%,#cbd5e1 '+pct+'%);-webkit-background-clip:text;background-clip:text;color:transparent">★</span>';}).join("");}
+ function mount(){
+  hideOld();if(document.getElementById("so-new-rating"))return;
+  var heading=findComments();if(!heading)return;
+  var box=document.createElement("section");box.id="so-new-rating";box.className="so-new-rating";
+  box.innerHTML='<h2>Rate this book</h2><p class="so-sub">Your stars help other readers discover wonderful books.</p><div class="so-summary"><div><div id="so-avg-stars" class="so-stars"></div><div id="so-avg" class="so-display">0.0</div></div><span id="so-count" class="so-count">0 ratings</span></div><div id="so-rating-choice"></div><div id="so-rating-msg" class="so-msg" role="status"></div>';
+  heading.parentNode.insertBefore(box,heading);
+  load();
+ }
+ var state={total:0,average:0,myRating:0,signedIn:false,busy:false,pending:0};
+ function render(){
+  var avg=document.getElementById("so-avg-stars"),num=document.getElementById("so-avg"),count=document.getElementById("so-count"),choice=document.getElementById("so-rating-choice");if(!avg||!choice)return;
+  avg.innerHTML=starText(state.average);num.textContent=state.average.toFixed(1);count.textContent=state.total+" "+(state.total===1?"rating":"ratings");
+  if(!state.signedIn){choice.innerHTML='<p class="so-sub">Please sign in to submit your rating. Ratings are anonymous.</p>';return;}
+  var stars="";for(var i=1;i<=5;i++)stars+='<button type="button" class="so-star" data-rate="'+i+'" aria-label="Rate '+i+' stars" style="color:'+(i<=state.myRating?"#f59e0b":"#cbd5e1")+'">★</button>';
+  choice.innerHTML='<p style="font:700 14px Arial,sans-serif;color:#334155;margin-bottom:8px">'+(state.myRating?"Your rating":"Choose your rating")+'</p><div class="so-stars">'+stars+(state.myRating?'<button class="so-clear" id="so-clear-rating" type="button">Clear</button>':"")+'</div>';
+  choice.querySelectorAll("[data-rate]").forEach(function(b){b.onclick=function(){state.pending=Number(b.getAttribute("data-rate"));modal();};});
+  var clear=document.getElementById("so-clear-rating");if(clear)clear.onclick=clearRating;
+ }
+ function message(t){var m=document.getElementById("so-rating-msg");if(m)m.textContent=t;}
+ async function load(){try{var r=await fetch("/api/book-rating?bookId="+encodeURIComponent(bid)+"&t="+Date.now(),{cache:"no-store",credentials:"same-origin"});var d=await r.json();if(r.ok){state.total=Number(d.total||0);state.average=Number(d.average||0);state.myRating=Number(d.myRating||0);state.signedIn=!!d.signedIn;render();}else message(d.error||"Unable to load ratings.");}catch(e){message("Unable to load ratings.");}}
+ function modal(){
+  var m=document.createElement("div");m.className="so-rating-modal";m.innerHTML='<div class="so-rating-dialog" role="dialog" aria-modal="true"><h3>Submit your rating?</h3><p style="font-size:13px;color:#64748b">You selected '+state.pending+' out of 5 stars.</p><div class="so-modal-stars">'+ "★".repeat(state.pending)+"☆".repeat(5-state.pending)+'</div><button class="so-no" type="button">Cancel</button><button class="so-yes" type="button">Yes</button></div>';document.body.appendChild(m);
+  m.querySelector(".so-no").onclick=function(){m.remove();};m.querySelector(".so-yes").onclick=async function(){if(state.busy)return;state.busy=true;this.textContent="Submitting...";try{var r=await fetch("/api/book-rating",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookId:bid,rating:state.pending})});var d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to submit.");state.total=d.total;state.average=d.average;state.myRating=d.myRating;message("Thank you! Your rating has been submitted.");m.remove();render();}catch(e){message(e.message||"Unable to submit rating.");this.textContent="Yes";}finally{state.busy=false;}};
+ }
+ async function clearRating(){if(state.busy)return;if(!confirm("Clear your rating for this book?"))return;state.busy=true;try{var r=await fetch("/api/book-rating?bookId="+encodeURIComponent(bid),{method:"DELETE",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({bookId:bid})});var d=await r.json();if(!r.ok)throw new Error(d.error||"Unable to clear.");state.total=d.total;state.average=d.average;state.myRating=0;message("Your rating has been cleared.");render();}catch(e){message(e.message||"Unable to clear rating.");}finally{state.busy=false;}}
+ var tries=0;var timer=setInterval(function(){tries++;mount();if(document.getElementById("so-new-rating")||tries>40)clearInterval(timer);},500);
+ try{new MutationObserver(function(){mount();}).observe(document.documentElement,{childList:true,subtree:true});}catch(e){}
+})();
