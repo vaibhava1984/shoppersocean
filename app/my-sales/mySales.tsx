@@ -7,7 +7,7 @@ import { fetchExchangeRates } from "@/utils/currency";
 import { ensurePaypalSchema, getPaypalAccessToken, paypalApiUrl } from "@/utils/paypal";
 import SalesSummary from "./SalesSummary";
 import SalesDetails from "./SalesDetails";
-import RevenueCalculator from "./RevenueCalculator";
+import RoyaltyStatement from "./RoyaltyStatement";
 
 type Props = { authorId: string | null; isAdmin: boolean; fromDate?: string; toDate?: string };
 
@@ -570,6 +570,30 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
   }
   rangeNetRevenue = Number(rangeNetRevenue.toFixed(2));
 
+  const royaltyAuthors = isAdmin
+    ? ((await db.prepare("SELECT id,name FROM authors WHERE COALESCE(is_deleted,0)=0 ORDER BY name ASC").all<{id:string;name:string}>()).results || [])
+    : authorId
+      ? ((await db.prepare("SELECT id,name FROM authors WHERE id=? AND COALESCE(is_deleted,0)=0 LIMIT 1").bind(authorId).all<{id:string;name:string}>()).results || [])
+      : [];
+  const saleByPayment = new Map<string, any>(sales.map((sale) => [String(sale.payment_id || ""), sale]));
+  const royaltyRows = revenueRows.map((row) => {
+    const sale = saleByPayment.get(String(row.payment_id || ""));
+    const gross = row.paypal_capture_id
+      ? (row.paypal_gross_amount_inr == null ? null : Number(row.paypal_gross_amount_inr))
+      : toINR(Number(row.amount), String(row.currency || "INR"));
+    const fee = row.gateway_fee_inr == null ? null : Number(row.gateway_fee_inr);
+    const timestamp = row.created_at || row.updated_at || row.order_created_at || "";
+    const date = timestamp ? dateKeyForRevenueRow(row) : "";
+    return {
+      paymentId: String(row.payment_id || ""),
+      authorId: String(row.book_author_id || ""),
+      bookId: String(sale?.book_id || ""),
+      title: String(sale?.title || "Book"),
+      date,
+      gross: gross != null && Number.isFinite(gross) ? gross : null,
+      fee: fee != null && Number.isFinite(fee) ? fee : null,
+    };
+  }).filter((row) => row.authorId && row.bookId && row.date);
   return (
     <main className="mx-auto max-w-5xl space-y-4 px-4 sm:px-6">
       <SalesSummary {...salesSummary} />
@@ -636,7 +660,7 @@ export default async function MySales({ authorId, isAdmin, fromDate = "", toDate
         <p className="px-1 text-xs text-slate-500">Choose a from date and to date to view sales for that period.</p>
       )}
       </SalesDetails>
-      <RevenueCalculator monthly={monthlyRevenue} yearly={yearlyRevenue} />
+      <RoyaltyStatement authors={royaltyAuthors} rows={royaltyRows} initialAuthorId={authorId} isAdmin={isAdmin} />
     </main>
   );
 }
