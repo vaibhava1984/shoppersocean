@@ -9,12 +9,6 @@
   "limits": {
     "cpu_ms": 30000
   },
-  "observability": {
-    "enabled": true,
-    "traces": {
-      "enabled": true
-    }
-  },
   "ai": {
     "binding": "AI"
   },
@@ -26,7 +20,7 @@
   "d1_databases": [
     {
       "binding": "DB",
-      "database_name": "shoppers-ocean-db",
+      "database_name": "shoppersocean-db",
       "database_id": "735056e1-63e7-410b-94bb-853221ab50fc"
     }
   ]
