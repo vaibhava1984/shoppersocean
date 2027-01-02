@@ -1,13 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, LayoutDashboard, Home, BookOpen, Users, UserCheck } from "lucide-react";
+import { ArrowLeft, LayoutDashboard, Home, BookOpen, PenTool, Users, UserCheck, ExternalLink } from "lucide-react";
 import Dashboard from "../components/adminPage/Dashboard";
 
 const sections = [
   { label: "Dashboard", path: "", icon: LayoutDashboard, dashboard: true },
   { label: "Home Section", path: "home_section", icon: Home },
   { label: "Books", path: "books", icon: BookOpen },
+  { label: "Authors", path: "authors", icon: PenTool },
   { label: "Users", path: "users", icon: Users },
   { label: "Authors Approvals", path: "authors_approvals", icon: UserCheck },
 ] as const;
@@ -102,7 +103,7 @@ export default function AdminAccordion() {
 
       // Keep the embedded admin page within the available screen area so its
       // controls scroll inside the section instead of pushing the footer away.
-      const frameHeight = key === "Books" || key === "Users" ? "calc(100dvh - 56px)" : "calc(100dvh - 112px)";
+      const frameHeight = key === "Books" ? "calc(100dvh - 56px)" : "calc(100dvh - 112px)";
       frame.style.height = frameHeight;
       frame.style.minHeight = "0";
       frame.style.maxHeight = frameHeight;
@@ -238,9 +239,7 @@ export default function AdminAccordion() {
               </button>
             ))}
           </nav>
-          <div className="mt-3 flex justify-center">
-            <a href="/" className="inline-flex min-h-[46px] items-center justify-center gap-2 rounded-lg border border-blue-600 bg-blue-600 px-4 py-2 text-sm font-bold text-white shadow-sm transition hover:bg-blue-700">Back to Homepage</a>
-          </div>
+          <a href="/" className="mt-3 flex min-h-10 items-center justify-center gap-2 rounded-md bg-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-blue-700"><ExternalLink className="h-4 w-4" /> Back to Homepage</a>
         </>
       ) : (
         <section className="flex h-full min-h-0 flex-1 flex-col overflow-hidden bg-white">
@@ -267,7 +266,7 @@ export default function AdminAccordion() {
                 src={"/admin_panel/" + (activeSection?.path || "")}
                 onLoad={() => { prepareFrame(open); setFrameReady(true); }}
                 className="block w-full border-0 bg-white"
-                style={{ height: open === "Books" || open === "Users" ? "calc(100dvh - 56px)" : "calc(100dvh - 112px)", minHeight: 0, maxHeight: open === "Books" || open === "Users" ? "calc(100dvh - 56px)" : "calc(100dvh - 112px)", visibility: frameReady ? "visible" : "hidden" }}
+                style={{ height: open === "Books" ? "calc(100dvh - 56px)" : "calc(100dvh - 112px)", minHeight: 0, maxHeight: open === "Books" ? "calc(100dvh - 56px)" : "calc(100dvh - 112px)", visibility: frameReady ? "visible" : "hidden" }}
               />
             )}
           </div>
