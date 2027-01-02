@@ -1,5 +1,5 @@
 import Link from 'next/link'
-import { BookOpen, Home, Users } from 'lucide-react'
+import { BookOpen, Home, Users, PenTool } from 'lucide-react'
 
 export default function AdminSidebar() {
     return (
@@ -13,6 +13,7 @@ export default function AdminSidebar() {
                     { icon: Home, label: 'Dashboard', value: '' },
                     { icon: Home, label: 'Home Section', value: 'home_section' },
                     { icon: BookOpen, label: 'Books', value: 'books' },
+                    { icon: PenTool, label: 'Authors', value: 'authors' },
                     { icon: Users, label: 'Users', value: 'users' },
                     { icon: Home, label: 'Back to Homepage', value: '', homepageButton: true },
                 ].map((item, index) => (

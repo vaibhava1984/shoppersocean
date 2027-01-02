@@ -29,5 +29,22 @@
       "database_name": "shoppers-ocean-db",
       "database_id": "735056e1-63e7-410b-94bb-853221ab50fc"
     }
-  ]
+  ],
+  "previews": {
+    "vars": {
+      "B2_BUCKET": "Shoppers-ocean-books",
+      "B2_ENDPOINT": "s3.us-west-004.backblazeb2.com",
+      "B2_REGION": "us-west-004"
+    },
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_name": "shoppers-ocean-preview-db",
+        "database_id": "b6256c59-8d49-4eae-b82c-6bdee9525857"
+      }
+    ],
+    "ai": {
+      "binding": "AI"
+    }
+  }
 }
